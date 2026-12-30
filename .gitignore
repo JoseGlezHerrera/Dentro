@@ -1,0 +1,27 @@
+# Dependencies and builds
+node_modules/
+dist/
+__pycache__/
+
+# Captures, scenes and secrets never belong here, wherever they end up
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.ply
+*.spz
+*.sog
+*.wav
+*.m4a
+*.ogg
+*.opus
+*.mp3
+*.aac
+*.3gp
+*.amr
+*.flac
+.env
+.env.*
+!.env.example
+*.pem
+*.key

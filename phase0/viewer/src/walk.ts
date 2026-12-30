@@ -1,0 +1,154 @@
+/** The recorded walk, smoothed into something pleasant to follow. World is Y-up, in metres. */
+
+export type Vec3 = [number, number, number];
+export type Quat = [number, number, number, number];
+
+export interface Frame {
+  p: Vec3;
+  q: Quat;
+}
+
+export interface Stop {
+  p: Vec3;
+  yaw: number;
+  pitch: number;
+}
+
+export interface Walk {
+  stops: Stop[];
+  spacing: number;
+  length: number;
+  /** The walk ends where it began, so it can be repeated without turning back. */
+  closed: boolean;
+  /** A comfortable height to stand at. */
+  eyeHeight: number;
+}
+
+const SPACING = 0.05;
+const SMOOTHING_FRAMES = 4;
+const MAX_LOOP_GAP = 1.2;
+
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+const flatDistance = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const distance = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** Where a camera with this orientation looks: its -Z axis. */
+export function forward([x, y, z, w]: Quat): Vec3 {
+  return [-2 * (x * z + w * y), -2 * (y * z - w * x), -(1 - 2 * (x * x + y * y))];
+}
+
+/** Shortest turn from one angle to another. */
+export function turn(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+function percentile(values: number[], share: number): number {
+  const sorted = values.toSorted((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? 0;
+}
+
+function smooth(values: Vec3[], closed: boolean): Vec3[] {
+  const reach = SMOOTHING_FRAMES * 3;
+  return values.map((_, i) => {
+    const sum: Vec3 = [0, 0, 0];
+    let total = 0;
+    for (let offset = -reach; offset <= reach; offset++) {
+      let j = i + offset;
+      if (closed) j = (j + values.length * reach) % values.length;
+      const value = values[j];
+      if (!value) continue;
+      const weight = Math.exp(-0.5 * (offset / SMOOTHING_FRAMES) ** 2);
+      for (let axis = 0; axis < 3; axis++) sum[axis]! += weight * value[axis]!;
+      total += weight;
+    }
+    return [sum[0] / total, sum[1] / total, sum[2] / total];
+  });
+}
+
+export function buildWalk(frames: Frame[]): Walk {
+  if (frames.length === 0) throw new Error("a walk needs at least one camera");
+  const raw = frames.map((frame) => frame.p);
+  let travelled = 0;
+  for (let i = 1; i < raw.length; i++) travelled += distance(raw[i - 1]!, raw[i]!);
+  const gap = flatDistance(raw[0]!, raw.at(-1)!);
+  const closed = frames.length > 8 && gap < MAX_LOOP_GAP && travelled > 4 * gap;
+
+  const points = smooth(raw, closed);
+  const views = smooth(frames.map((frame) => forward(frame.q)), closed);
+  if (closed) {
+    points.push(points[0]!);
+    views.push(views[0]!);
+  }
+
+  const stops: Stop[] = [];
+  let carried = 0;
+  const add = (p: Vec3, view: Vec3): void => {
+    const size = Math.hypot(...view) || 1;
+    stops.push({ p, yaw: Math.atan2(-view[0], -view[2]), pitch: Math.asin(view[1] / size) });
+  };
+  add(points[0]!, views[0]!);
+  for (let i = 1; i < points.length; i++) {
+    const [a, b, va, vb] = [points[i - 1]!, points[i]!, views[i - 1]!, views[i]!];
+    const step = distance(a, b);
+    while (step > 0 && carried + SPACING <= step) {
+      carried += SPACING;
+      const t = carried / step;
+      add(
+        [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)],
+        [mix(va[0], vb[0], t), mix(va[1], vb[1], t), mix(va[2], vb[2], t)],
+      );
+    }
+    carried -= step;
+  }
+  return {
+    stops,
+    spacing: SPACING,
+    length: (stops.length - 1) * SPACING,
+    closed,
+    eyeHeight: percentile(stops.map((stop) => stop.p[1]), 0.7),
+  };
+}
+
+/** The view after walking this many metres. Loops when closed, turns back when not. */
+export function viewAt(walk: Walk, metres: number): Stop {
+  const { stops, length, spacing } = walk;
+  if (length === 0) return stops[0]!;
+  let along = metres % (walk.closed ? length : 2 * length);
+  if (along < 0) along += walk.closed ? length : 2 * length;
+  if (along > length) along = 2 * length - along;
+  const i = Math.min(Math.floor(along / spacing), stops.length - 2);
+  const [a, b] = [stops[i]!, stops[i + 1]!];
+  const t = Math.min(1, along / spacing - i);
+  return {
+    p: [mix(a.p[0], b.p[0], t), mix(a.p[1], b.p[1], t), mix(a.p[2], b.p[2], t)],
+    yaw: a.yaw + turn(a.yaw, b.yaw) * t,
+    pitch: mix(a.pitch, b.pitch, t),
+  };
+}
+
+export function nearestStop(walk: Walk, p: Vec3): number {
+  let best = 0;
+  let least = Infinity;
+  walk.stops.forEach((stop, i) => {
+    const d = flatDistance(stop.p, p);
+    if (d < least) [least, best] = [d, i];
+  });
+  return best;
+}
+
+/** Keep a visitor where the capture holds up: within `radius` of the recorded walk. */
+export function keepInside(walk: Walk, p: Vec3, radius: number): Vec3 {
+  const near = walk.stops[nearestStop(walk, p)]!.p;
+  const away = flatDistance(near, p);
+  const pull = away > radius ? radius / away : 1;
+  const x = near[0] + (p[0] - near[0]) * pull;
+  const z = near[2] + (p[2] - near[2]) * pull;
+
+  let [low, high] = [Infinity, -Infinity];
+  for (const stop of walk.stops) {
+    if (flatDistance(stop.p, [x, 0, z]) > radius + walk.spacing) continue;
+    low = Math.min(low, stop.p[1]);
+    high = Math.max(high, stop.p[1]);
+  }
+  return [x, Math.min(high, Math.max(low, walk.eyeHeight)), z];
+}

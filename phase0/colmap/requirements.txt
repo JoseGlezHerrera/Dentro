@@ -1,0 +1,3 @@
+# CPU-only COLMAP. The PyPI wheel leaves out SiftGPU, whose licence forbids commercial use.
+pycolmap==4.2.1 --hash=sha256:7fe254ce4d810d3dfc1602fcf6773fc588778e44c54dfa9886266cfecf10d8c1
+numpy==2.6.0 --hash=sha256:36bd76d5de4638a9e9557e867de74853b309235e7fb4861a41ad8cc88b8c800a

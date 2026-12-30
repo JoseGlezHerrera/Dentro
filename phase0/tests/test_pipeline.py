@@ -1,0 +1,264 @@
+import contextlib
+import io
+import json
+import math
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import parse_qs
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from pipeline import cameras, cli, frames, report, server, train  # noqa: E402
+from pipeline.errors import StepError  # noqa: E402
+from pipeline.frames import Sample, Video  # noqa: E402
+from pipeline.state import Scene  # noqa: E402
+
+
+class FramesTest(unittest.TestCase):
+    def test_reads_ffmpeg_output(self):
+        text = (
+            "frame:0    pts:0       pts_time:0\nlavfi.blur=4.5\n"
+            "frame:1    pts:512     pts_time:0.0333\nlavfi.blur=nan\n"
+        )
+        samples = frames.parse_blur(text)
+        self.assertEqual((samples[0].index, samples[0].time, samples[0].blur), (0, 0.0, 4.5))
+        self.assertTrue(math.isnan(samples[1].blur))
+
+    def test_keeps_the_sharpest_of_each_stretch(self):
+        samples = [Sample(i, i / 30, 1.0 if i % 10 == 4 else 5.0) for i in range(300)]
+        chosen = frames.choose(samples, per_second=3, limit=400)
+        self.assertEqual(len(chosen), 30)
+        self.assertTrue(all(s.blur == 1.0 for s in chosen))
+
+    def test_uses_time_not_frame_count_when_the_rate_varies(self):
+        times = [i / 30 for i in range(150)] + [5 + i / 10 for i in range(50)]
+        chosen = frames.choose([Sample(i, t, 1.0) for i, t in enumerate(times)], per_second=2, limit=400)
+        self.assertAlmostEqual(sum(s.time < 5 for s in chosen) / len(chosen), 0.5, delta=0.1)
+
+    def test_long_videos_respect_the_limit(self):
+        samples = [Sample(i, i / 30, 1.0) for i in range(9000)]
+        self.assertEqual(len(frames.choose(samples, per_second=3, limit=400)), 400)
+
+    def test_unmeasurable_frames_are_skipped(self):
+        samples = [Sample(i, i / 30, math.nan) for i in range(60)]
+        self.assertEqual(frames.choose(samples, 3, 400), [])
+
+    def test_rejects_bad_captures_with_a_reason(self):
+        with self.assertRaisesRegex(StepError, "lasts 4 s"):
+            frames.check(Video(4, 1920, 1080, "h264", "bt709"))
+        with self.assertRaisesRegex(StepError, "HDR"):
+            frames.check(Video(60, 1920, 1080, "hevc", "arib-std-b67"))
+
+
+class VideoTest(unittest.TestCase):
+    def tags(self, path):
+        command = ["ffprobe", "-v", "error", "-show_entries", "format_tags=location,comment", "-of", "csv=p=0", path]
+        return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_portrait_video_comes_out_upright_and_without_its_location(self):
+        with tempfile.TemporaryDirectory() as folder:
+            flat, video, out = Path(folder) / "flat.mp4", Path(folder) / "phone.mp4", Path(folder) / "out"
+            out.mkdir()
+            ffmpeg = ["ffmpeg", "-nostdin", "-v", "error"]
+            source = ["-f", "lavfi", "-i", "testsrc2=size=640x360:rate=15:duration=11"]
+            subprocess.run([*ffmpeg, *source, "-pix_fmt", "yuv420p", flat], check=True)
+            tags = ["-metadata", "location=+28.1000-015.4000/", "-metadata", "comment=home"]
+            subprocess.run([*ffmpeg, "-display_rotation", "90", "-i", flat, "-c", "copy", *tags, video], check=True)
+            self.assertIn("+28.1000-015.4000", self.tags(video))
+
+            facts: dict = {}
+            frames.from_video(video, out, out / "log.txt", facts, per_second=3, limit=400, side=1920)
+            images = sorted((out / "images").iterdir())
+            self.assertEqual(len(images), facts["selected"])
+            shown = frames.probe(images[0])
+            self.assertEqual((shown.width, shown.height), (360, 640))
+            for image in images[::8]:
+                self.assertEqual(self.tags(image), "")
+                self.assertFalse(b"Exif" in image.read_bytes())
+
+
+class CamerasTest(unittest.TestCase):
+    times = {f"{i:05d}.jpg": i / 3 for i in range(90)}
+
+    def test_says_when_it_got_lost(self):
+        missing = [f"{i:05d}.jpg" for i in (3, *range(30, 45))]
+        gaps = cameras.find_gaps(self.times, missing)
+        self.assertEqual(len(gaps), 1)  # one lost frame on its own is not worth mentioning
+        label, advice = cameras.verdict(74, 90, gaps)
+        self.assertEqual(label, "usable")
+        self.assertIn("0:10-0:14", advice)
+
+    def test_a_gap_at_the_end_counts(self):
+        self.assertEqual(len(cameras.find_gaps(self.times, [f"{i:05d}.jpg" for i in range(80, 90)])), 1)
+
+    def test_labels(self):
+        self.assertEqual(cameras.verdict(95, 100, []), ("good", ""))
+        self.assertEqual(cameras.verdict(40, 100, [])[0], "poor")
+
+    def test_solver_has_no_network_or_privileges(self):
+        command = cameras.sandbox("image", (Path("/a"), "/b", "ro"))
+        for flag in ("--network=none", "--read-only", "--cap-drop=all", "--security-opt=no-new-privileges"):
+            self.assertIn(flag, command)
+
+
+class TrainTest(unittest.TestCase):
+    def test_refuses_while_a_game_holds_the_card(self):
+        original, train.read_vram = train.read_vram, lambda: (12_000, 16_000)
+        self.addCleanup(setattr, train, "read_vram", original)
+        with self.assertRaisesRegex(StepError, "Close the game"):
+            train.require_free_gpu()
+
+
+class SceneTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name) / "scene"
+
+    def finish(self, scene, step, params):
+        with scene.working(step, params) as (out, facts):
+            (out / "made.txt").write_text(step)
+            facts["made"] = step
+
+    def test_resumes_after_a_crash_without_trusting_half_done_work(self):
+        self.finish(Scene(self.root), "frames", {"n": 1})
+        with self.assertRaises(RuntimeError), Scene(self.root).working("cameras", {}) as (out, _):
+            (out / "half.txt").write_text("half")
+            raise RuntimeError
+        scene = Scene(self.root)
+        self.assertTrue(scene.is_done("frames", {"n": 1}))
+        self.assertFalse(scene.is_done("cameras", {}))
+        self.finish(scene, "cameras", {})
+        self.assertEqual([p.name for p in scene.path("cameras").iterdir()], ["made.txt"])
+
+    def test_changing_a_step_invalidates_what_came_after(self):
+        scene = Scene(self.root)
+        for step in ("frames", "cameras", "train"):
+            self.finish(scene, step, {})
+        self.assertFalse(scene.is_done("cameras", {"mapper": "global"}))
+        self.finish(scene, "cameras", {"mapper": "global"})
+        self.assertFalse(Scene(self.root).is_done("train", {}))
+
+
+class BuildTest(unittest.TestCase):
+    def test_another_video_never_takes_over_a_scene(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first, second, scenes = Path(folder) / "a.mp4", Path(folder) / "b.mp4", Path(folder) / "scenes"
+            first.write_text("one")
+            second.write_text("two")
+            with Scene(scenes / "room").working("frames", {"source": cli.fingerprint(first)}) as (out, _):
+                (out / "made.txt").write_text("from the first video")
+            original, cli.SCENES = cli.SCENES, scenes
+            self.addCleanup(setattr, cli, "SCENES", original)
+            for redo in ([], ["--redo", "frames"]):
+                said = io.StringIO()
+                with contextlib.redirect_stderr(said), contextlib.redirect_stdout(io.StringIO()):
+                    self.assertEqual(cli.main(["build", str(second), "--name", "room", *redo]), 1)
+                self.assertIn("already comes from", said.getvalue())
+            self.assertIn("frames", Scene(scenes / "room").steps)
+            self.assertTrue((scenes / "room" / "frames" / "made.txt").exists())
+
+
+class ServerTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.scenes, self.viewer, self.measurements = root / "scenes", root / "viewer", root / "measurements"
+        public = self.scenes / "room" / "publish"
+        public.mkdir(parents=True)
+        (public / "scene.json").write_text('{"name": "room", "title": "Room"}')
+        (public / "250k.spz").write_bytes(b"splats")
+        (self.scenes / "room" / "steps.json").write_text("private")
+        (self.viewer / "assets").mkdir(parents=True)
+        (self.viewer / "index.html").write_text("<p>page")
+
+    def start(self):
+        paths = {"scenes": self.scenes, "viewer": self.viewer, "measurements": self.measurements}
+        httpd = server.make_server(0, type("TestHandler", (server.Handler,), paths))
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.assertEqual(httpd.server_address[0], "127.0.0.1")
+        return f"http://127.0.0.1:{httpd.server_address[1]}"
+
+    def test_only_published_files_are_reachable(self):
+        reach = lambda path: server.locate(path, self.scenes, self.viewer)  # noqa: E731
+        self.assertTrue(reach("/scenes/room/250k.spz"))
+        self.assertTrue(reach("/"))
+        for path in (
+            "/scenes/room/steps.json", "/scenes/room/../steps.json", "/scenes/room/%2e%2e%2fsteps.json",
+            "/scenes/../../etc/passwd", "/assets/../index.html", "/scenes/room/publish/scene.json", "/etc/passwd",
+        ):  # fmt: skip
+            self.assertIsNone(reach(path), path)
+
+    def test_serves_scenes_and_saves_measurements(self):
+        base = self.start()
+        listing = json.load(urllib.request.urlopen(f"{base}/scenes/index.json", timeout=5))
+        self.assertEqual(listing, [{"name": "room", "title": "Room"}])
+        self.assertEqual(urllib.request.urlopen(f"{base}/scenes/room/250k.spz", timeout=5).read(), b"splats")
+        body = json.dumps({"scene": "room", "file": "250k.spz", "device": "SM A356B/x", "fps": 31}).encode()
+        reply = urllib.request.urlopen(f"{base}/api/measurements", data=body, timeout=5)
+        self.assertEqual(reply.status, 201)
+        self.assertEqual([p.name for p in self.measurements.iterdir()], ["room__250k.spz__SM-A356B-x.json"])
+
+    def test_measures_every_variant_in_one_tab_and_survives_a_crash(self):
+        variants = [{"file": f"{n}k.spz", "format": "spz", "splats": n * 1000} for n in (100, 200, 300, 400)]
+        scene = {"name": "room", "title": "Room", "variants": variants}
+        (self.scenes / "room" / "publish" / "scene.json").write_text(json.dumps(scene))
+        paths = {"scenes": self.scenes, "viewer": self.viewer, "measurements": self.measurements}
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        opened = []
+
+        def page(query):
+            """Behaves like the page, but dies when it is given 200k splats."""
+            while query:
+                splats = int(parse_qs(query)["splats"][0]) // 1000
+                if splats == 200:
+                    return
+                body = {"scene": "room", "file": f"{splats}k.spz", "device": "d", "fps": 30, "fpsSlowest": 20}
+                request = urllib.request.Request(f"http://127.0.0.1:{port}/api/measurements", json.dumps(body).encode())
+                with urllib.request.urlopen(request, timeout=5) as reply:
+                    query = json.load(reply)["next"]
+
+        def open_page(query):
+            opened.append(query)
+            threading.Thread(target=page, args=(query,), daemon=True).start()
+
+        handler = type("TestHandler", (server.Handler,), paths)
+        with contextlib.redirect_stdout(io.StringIO()):
+            done = server.measure(port, None, 0, open_page=open_page, handler=handler, patience=0.5)
+        self.assertEqual((done, len(opened)), (3, 2))
+        saved = sorted(p.name.split("__")[1] for p in self.measurements.iterdir())
+        self.assertEqual(saved, ["100k.spz", "300k.spz", "400k.spz"])
+
+    def test_rejects_measurements_that_try_to_escape(self):
+        base = self.start()
+        for body in (b"{}", b"not json", json.dumps({"scene": "../x", "file": "a.spz", "device": "d"}).encode()):
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(f"{base}/api/measurements", data=body, timeout=5)
+            self.assertEqual(caught.exception.code, 400)
+            caught.exception.close()
+
+
+class SmallThingsTest(unittest.TestCase):
+    def test_names(self):
+        self.assertEqual(cli.slug("Salón de la Abuela (1)"), "salon-de-la-abuela-1")
+        self.assertEqual(cli.slug("../../etc"), "etc")
+
+    def test_an_empty_report_says_so(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIn("Nothing has been processed", report.build(Path(folder), Path(folder)))
+
+
+if __name__ == "__main__":
+    unittest.main()

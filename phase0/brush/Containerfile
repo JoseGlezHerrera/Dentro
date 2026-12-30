@@ -1,0 +1,16 @@
+# Builds the headless Brush trainer (Apache-2.0) from a pinned commit.
+# Debian bookworm keeps the glibc requirement low enough for the host.
+FROM docker.io/library/rust:1.100-slim-bookworm AS build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates git pkg-config libssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+ARG BRUSH_COMMIT=f0c682ccd370c4d1b7fa6ef60c02531587de82d2
+ARG JOBS=12
+WORKDIR /src
+RUN git init -q . \
+ && git fetch -q --depth 1 https://github.com/ArthurBrussee/brush.git "$BRUSH_COMMIT" \
+ && git checkout -q FETCH_HEAD
+RUN cargo build --release --locked --package brush-cli --jobs "$JOBS"
+
+FROM scratch
+COPY --from=build /src/target/release/brush-cli /brush-cli
