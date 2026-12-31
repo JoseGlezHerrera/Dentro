@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
-options = dict(zip(sys.argv[2::2], sys.argv[3::2], strict=True))
+pairs = [word for word in sys.argv[2:] if word != "--eval-save-to-disk"]
+options = dict(zip(pairs[::2], pairs[1::2], strict=True))
 target = Path(options["--export-path"]) / options["--export-name"]
 with target.open("wb") as out:
     subprocess.run(

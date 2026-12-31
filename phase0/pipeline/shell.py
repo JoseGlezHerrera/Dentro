@@ -22,7 +22,7 @@ def run(
     log.parent.mkdir(parents=True, exist_ok=True)
     tail: deque[str] = deque(maxlen=12)
     argv = ["nice", "-n", "10", *map(str, command)]
-    with log.open("w") as sink:
+    with log.open("w", buffering=1) as sink:  # line by line, so it can be followed
         try:
             process = subprocess.Popen(
                 argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=env

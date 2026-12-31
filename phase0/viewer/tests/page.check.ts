@@ -98,6 +98,17 @@ class Tab {
     writeFileSync(join(folder, `${name}.png`), image);
     return image;
   }
+  /** Waits until the view stops moving, however slow this machine is, and returns that picture. */
+  async rest(name: string, tries = 15): Promise<Buffer> {
+    let before = await this.photo(name);
+    for (let i = 0; i < tries; i++) {
+      await sleep(700);
+      const now = await this.photo(name);
+      if (now.equals(before)) return now;
+      before = now;
+    }
+    throw new Error("the view never rests, although nobody touches it");
+  }
   touch(type: string, points: { x: number; y: number }[]): Promise<Reply> {
     return this.send("Input.dispatchTouchEvent", { type, touchPoints: points });
   }
@@ -129,18 +140,14 @@ async function visit(scene: string): Promise<void> {
   for (let x = 290; x >= 100; x -= 10) await tab.touch("touchMove", [{ x, y: 400 }]);
   await tab.touch("touchEnd", []);
   assert.equal(await tab.read(touring), false, "touching the view stops the tour");
-  await sleep(1200);
-  const looked = await tab.photo("looked");
-  await sleep(700);
-  assert.ok(looked.equals(await tab.photo("still")), "the view rests when nobody touches it");
+  const looked = await tab.rest("looked");
 
   const box = await tab.read<{ x: number; y: number; width: number; height: number }>("document.getElementById('walk').getBoundingClientRect().toJSON()");
   assert.ok(box.width >= 48 && box.height >= 48, "the walk button is easy to hit");
   await tab.touch("touchStart", [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
   await sleep(1500);
   await tab.touch("touchEnd", []);
-  await sleep(1200);
-  assert.ok(!looked.equals(await tab.photo("walked")), "holding the button walks");
+  assert.ok(!looked.equals(await tab.rest("walked")), "holding the button walks");
   assert.deepEqual(tab.problems, []);
 }
 

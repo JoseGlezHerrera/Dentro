@@ -116,6 +116,15 @@ class TrainTest(unittest.TestCase):
             train.require_free_gpu()
 
 
+    def test_quality_is_measured_along_the_way_and_at_the_end(self):
+        options = {"steps": 30_000, "max_splats": 1, "sh_degree": 1, "seed": 1}
+        command = [str(c) for c in train.command(Path("in"), Path("out"), evaluate=True, **options)]
+        self.assertEqual(command[command.index("--eval-every") + 1], "6000")
+        command = [str(c) for c in train.command(Path("in"), Path("out"), evaluate=True, **(options | {"steps": 7001}))]
+        self.assertEqual(command[command.index("--eval-every") + 1], "7001")
+        self.assertNotIn("--eval-every", train.command(Path("in"), Path("out"), evaluate=False, **options))
+
+
 class SceneTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

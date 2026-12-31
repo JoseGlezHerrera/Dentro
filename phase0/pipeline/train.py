@@ -15,8 +15,9 @@ from .shell import run
 NEEDED_VRAM_MB = 8000
 MAX_RESOLUTION = 1920
 HOLD_OUT_EVERY = 10
+CHECKPOINTS = 5  # times the quality is measured along a run
 REFINED = re.compile(r"Refine iter (\d+), (\d+) splats")
-EVALUATED = re.compile(r"Eval iter \d+: PSNR ([\d.]+), ssim ([\d.]+)")
+EVALUATED = re.compile(r"Eval iter (\d+): PSNR ([\d.]+), ssim ([\d.]+)")
 
 
 def read_vram() -> tuple[int, int] | None:
@@ -67,7 +68,8 @@ def command(dataset: Path, out: Path, *, steps: int, max_splats: int, sh_degree:
         "--export-every", steps, "--export-path", out, "--export-name", "scene.ply",
     ]  # fmt: skip
     if evaluate:
-        options += ["--eval-split-every", HOLD_OUT_EVERY, "--eval-every", steps]
+        every = steps // CHECKPOINTS if steps % CHECKPOINTS == 0 else steps  # the last step must be one of them
+        options += ["--eval-split-every", HOLD_OUT_EVERY, "--eval-every", every, "--eval-save-to-disk"]
     return options
 
 
@@ -83,7 +85,10 @@ def train_once(dataset: Path, out: Path, log: Path, *, seed: int, evaluate: bool
                 last_shown = time.monotonic()
                 print(f"    step {found[1]}: {int(found[2]):,} splats", flush=True)
         elif found := EVALUATED.search(line):
-            result["psnr"], result["ssim"] = round(float(found[1]), 2), round(float(found[2]), 4)
+            result["psnr"], result["ssim"] = round(float(found[2]), 2), round(float(found[3]), 4)
+            minutes = round((time.monotonic() - started) / 60, 1)
+            result.setdefault("curve", []).append({"step": int(found[1]), "minutes": minutes, "psnr": result["psnr"]})
+            print(f"    step {found[1]}: quality {result['psnr']} dB after {minutes} min", flush=True)
 
     started = time.monotonic()
     out.mkdir(parents=True)
