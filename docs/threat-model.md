@@ -47,7 +47,7 @@ What Dentro protects, from whom, and what it does not solve. Reviewed on 2026-12
 - **Whoever can see a place can keep it.** A picture of the screen is enough. The page says so before sharing.
 - **The person who runs Dentro can see the videos** while they are processed. The page says so before the upload.
 - **The storage provider could read the files.** They are encrypted on their way and on its disks, but not end to end.
-- **Backups of the database** kept by its provider may hold titles and digests for some days after a deletion.
+- **The history of the database** kept by its provider holds titles and digests for up to 6 hours after a deletion.
 - **A flaw in the Linux kernel** could let something out of a container.
 - **Whether somebody had permission to record a place.** The form asks, and that is all it can do.
 - **Voices** arrive in phase 3 and will need their own review.

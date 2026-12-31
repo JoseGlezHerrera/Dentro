@@ -138,3 +138,11 @@ def test_keys_open_only_their_own_door(client, start, worker):
     )
     first.key = get_settings().worker_token.get_secret_value()
     assert first.ask("GET", "/place").status_code == 404
+
+
+def test_the_person_who_runs_it_sees_how_much_is_in_use(client, session, code):
+    assert admin.summary(session)[-1] == "0 places in the last day, 0 in total, 0 MB stored"
+    assert client.post("/api/places", json=new(code, bytes=3_000_000)).status_code == 201
+    invite, total = admin.summary(session)
+    assert "10/day  no end  friends" in invite
+    assert total == "1 places in the last day, 1 in total, 3 MB stored"

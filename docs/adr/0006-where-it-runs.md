@@ -18,7 +18,8 @@ Limits as stated on each provider's own pages on 2026-12-31.
 | Database | **Neon** | 100 compute hours a month and 1 GB | Sleeps after 5 minutes without questions |
 | | Render | 1 GB | Deleted after 30 days |
 | Files | **Cloudflare R2** | 10 GB, and traffic is always free | Starting takes a checkout, which may ask for a card. Beyond 10 GB, $0.0185 per GB a month |
-| | Backblaze B2 | 10 GB | Traffic is free up to three times what is stored. Videos are deleted at once, so little is stored |
+| | Backblaze B2 | 10 GB, without a card | Traffic is free up to three times what is stored. Videos are deleted at once, so little is stored |
+| | Neon Object Storage | 5 GB, without a card, next to the database | **Deleting only hides the file**, and its pages do not say when it is really gone. 5 GB of traffic a month, and over it the database stops too |
 
 ## Decision
 
@@ -33,6 +34,9 @@ the `eu` jurisdiction in R2. It has to be chosen when each one is created.
   `local.sh` runs the same thing on one computer.
 
 ## What to keep in mind
+
+- **R2 warns about spending, but does not stop it.** What stops it is Dentro, at 8 GB. The rest is far away: with six
+  videos a day and a computer that is always on, it uses less than 3% of the free operations.
 
 - **The portfolio is in the same Vercel account**, and both share its monthly limits. If Dentro used them up, the
   portfolio would stop too. A first visit takes 1.1 MB from Vercel, so 100 GB are about 80,000 visits a month. The worker

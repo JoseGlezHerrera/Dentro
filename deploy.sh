@@ -44,10 +44,11 @@ gather() {
 }
 
 # The values travel through a pipe: on a command line, any program on this computer could read them.
+# The database's address is not sent: Neon's integration puts it there, and changes it if it has to.
 send_settings() {
   local name
   for name in $(compgen -v DENTRO_); do
-    [[ "$name" == DENTRO_SITE || "$name" == DENTRO_PROJECT ]] && continue
+    [[ "$name" =~ ^DENTRO_(SITE|PROJECT|DATABASE_URL)$ ]] && continue
     printf %s "${!name}" | "${vercel[@]}" env add "$name" --environment production --project "$DENTRO_PROJECT" --sensitive --force --yes
   done
 }

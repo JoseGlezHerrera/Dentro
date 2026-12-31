@@ -40,7 +40,7 @@ def summary(session: Session) -> list[str]:
     count, stored = session.execute(
         select(func.count(Place.id), func.coalesce(func.sum(Place.video_bytes + Place.scene_bytes), 0))
     ).one()
-    return [*lines, f"{today} places in the last day, {count} in total, {stored / 1e6:.0f} MB stored"]
+    return [*lines, f"{today} places in the last day, {count} in total, {int(stored) / 1e6:.0f} MB stored"]
 
 
 def main() -> None:

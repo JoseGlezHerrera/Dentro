@@ -22,28 +22,36 @@ address of the site, so the pages can use the addresses that the API signs:
 
 Then create an API token that can only read and write objects, and only in that bucket (*Object Read & Write*).
 
-**2. Database, in Neon.** Create one in Frankfurt and copy its pooled address.
+**2. Pages and API, in Vercel, with the database in Neon.** From any empty folder:
 
-**3. Pages and API, in Vercel.** Create an empty project.
+```bash
+npx vercel login
+npx vercel project create NAME
+npx vercel link --yes --project NAME
+npx vercel integration add neon --name dentro --prefix DENTRO --environment production \
+  --meta region=fra1 --meta auth=false --billing-plan free_v3 --no-env-pull
+npx vercel env pull addresses.env --environment production    # has DENTRO_DATABASE_URL. Delete it afterwards
+```
 
-**4. Settings.** They go in `~/.config/dentro/production.env`, which only you should be able to read (`chmod 600`):
+The first time, Neon asks to accept its terms in the browser.
+
+**3. Settings.** They go in `~/.config/dentro/production.env`, which only you should be able to read (`chmod 600`):
 
 | Variable | |
 | --- | --- |
 | `DENTRO_SITE`, `DENTRO_PROJECT` | `https://the.site` and the project's name in Vercel |
-| `DENTRO_DATABASE_URL` | from Neon |
+| `DENTRO_DATABASE_URL` | from the step before. Only for the tables and the invites: the API gets its own |
 | `DENTRO_S3_ENDPOINT` | `https://ACCOUNT.eu.r2.cloudflarestorage.com`, with the `eu` |
 | `DENTRO_S3_BUCKET`, `DENTRO_S3_REGION` | `dentro` and `auto` |
 | `DENTRO_S3_KEY`, `DENTRO_S3_SECRET` | from the R2 token |
 | `DENTRO_SECRET`, `DENTRO_WORKER_TOKEN` | made up, 64 characters each: `openssl rand -hex 32` |
 
 ```bash
-npx vercel login
 ./deploy.sh settings
 ./deploy.sh
 ```
 
-**5. Worker.** `DENTRO_API`, with the address of the site, and the same `DENTRO_WORKER_TOKEN` go in
+**4. Worker.** `DENTRO_API`, with the address of the site, and the same `DENTRO_WORKER_TOKEN` go in
 `~/.config/dentro/worker.env`. [Its instructions](../services/worker/README.md) say how to start it with the computer.
 
 ## Every other time
