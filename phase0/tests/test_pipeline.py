@@ -3,6 +3,7 @@ import io
 import json
 import math
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -15,7 +16,7 @@ from urllib.parse import parse_qs
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from pipeline import cameras, cli, frames, report, server, train  # noqa: E402
+from pipeline import cameras, cli, frames, publish, report, server, train  # noqa: E402
 from pipeline.errors import StepError  # noqa: E402
 from pipeline.frames import Sample, Video  # noqa: E402
 from pipeline.state import Scene  # noqa: E402
@@ -84,6 +85,24 @@ class VideoTest(unittest.TestCase):
                 self.assertFalse(b"Exif" in image.read_bytes())
 
 
+    def test_a_long_video_fills_the_quota(self):
+        with tempfile.TemporaryDirectory() as folder:
+            video, out = Path(folder) / "long.mp4", Path(folder) / "out"
+            out.mkdir()
+            source = ["-f", "lavfi", "-i", "testsrc2=size=320x180:rate=10:duration=150"]
+            encode = ["-preset", "ultrafast", "-pix_fmt", "yuv420p"]
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", *source, *encode, video], check=True)
+            facts: dict = {}
+            frames.from_video(video, out, out / "log.txt", facts, per_second=3, limit=400, side=1920)
+            self.assertEqual((facts["selected"], len(list((out / "images").iterdir()))), (400, 400))
+
+    def test_picks_exactly_the_chosen_frames(self):
+        chosen = sorted({(i * i) % 2850 for i in range(400)})
+        expression = compile(frames.one_of(chosen).replace("if(", "either("), "expression", "eval")
+        names = {"either": lambda test, yes, no: yes if test else no, "lt": int.__lt__, "eq": int.__eq__}
+        self.assertEqual([n for n in range(2850) if eval(expression, names | {"n": n})], chosen)
+
+
 class CamerasTest(unittest.TestCase):
     times = {f"{i:05d}.jpg": i / 3 for i in range(90)}
 
@@ -123,6 +142,22 @@ class TrainTest(unittest.TestCase):
         command = [str(c) for c in train.command(Path("in"), Path("out"), evaluate=True, **(options | {"steps": 7001}))]
         self.assertEqual(command[command.index("--eval-every") + 1], "7001")
         self.assertNotIn("--eval-every", train.command(Path("in"), Path("out"), evaluate=False, **options))
+
+
+class PublishTest(unittest.TestCase):
+    def test_the_sky_is_kept_apart_from_what_surrounds_the_walk(self):
+        points = [(0, 1, 0), (12, 1, 0), (0, 900, 0), (5, 2, -9)]
+        header = f"ply\nformat binary_little_endian 1.0\nelement vertex {len(points)}\n"
+        header += "".join(f"property float {name}\n" for name in ("x", "y", "z", "opacity")) + "end_header\n"
+        with tempfile.TemporaryDirectory() as folder:
+            ply, near, far = (Path(folder) / name for name in ("all.ply", "near.ply", "far.ply"))
+            rows = [struct.pack("<4f", *point, i) for i, point in enumerate(points)]
+            ply.write_bytes(header.encode() + b"".join(rows))
+            walk = [{"p": [0, 1.5, 0]}, {"p": [3, 1.5, 0]}]
+            self.assertEqual(publish.split_near(ply, walk, near, far), (3, 1))
+            self.assertEqual((publish.count_splats(near), publish.count_splats(far)), (3, 1))
+            self.assertTrue(near.read_bytes().endswith(rows[0] + rows[1] + rows[3]))
+            self.assertTrue(far.read_bytes().endswith(rows[2]))
 
 
 class SceneTest(unittest.TestCase):
@@ -173,6 +208,12 @@ class BuildTest(unittest.TestCase):
                 self.assertIn("already comes from", said.getvalue())
             self.assertIn("frames", Scene(scenes / "room").steps)
             self.assertTrue((scenes / "room" / "frames" / "made.txt").exists())
+
+
+    def test_a_credit_needs_a_safe_link(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertEqual(cli.main(["build", folder, "--name", "x", "--credit", "Somebody", "javascript:alert(1)"]), 1)
+        self.assertIn("must start with https://", said.getvalue())
 
 
 class ServerTest(unittest.TestCase):

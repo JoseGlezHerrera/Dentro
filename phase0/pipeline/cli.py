@@ -35,15 +35,19 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     build.add_argument("source", type=Path)
     build.add_argument("--name", help="short name; taken from the file by default")
     build.add_argument("--title", help="title shown to visitors")
+    build.add_argument(
+        "--credit", nargs=2, action="append", default=[], metavar=("TEXT", "LINK"),
+        help="shown on the page, for footage by somebody else; repeat it for the author and the licence",
+    )  # fmt: skip
     build.add_argument("--until", choices=STEPS, default=STEPS[-1], help="stop after this step")
     build.add_argument("--redo", choices=STEPS, help="repeat from this step on")
     build.add_argument("--accept-poor", action="store_true", help="go on even if the capture is bad")
     build.add_argument("--frames-per-second", type=float, default=3.0)
     build.add_argument("--max-frames", type=int, default=400)
-    build.add_argument("--mapper", choices=["global", "incremental", "both"], default="both")
+    build.add_argument("--mapper", choices=["global", "incremental", "both"], default="global")
     build.add_argument("--camera-height", type=float, default=1.45, help="metres above the floor, for the scale")
     build.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 4) - 4))
-    build.add_argument("--runs", type=int, default=2, help="training runs to compare")
+    build.add_argument("--runs", type=int, default=1, help="training runs; from two on, the best is kept")
     build.add_argument("--train-steps", type=int, default=30_000)
     build.add_argument("--max-splats", type=int, default=1_500_000)
     build.add_argument("--sh-degree", type=int, choices=range(4), default=1, help="view-dependent colour detail")
@@ -69,6 +73,8 @@ def build_scene(args: argparse.Namespace) -> None:
     source = args.source.expanduser().resolve()
     if not source.exists():
         raise StepError(f"{source} does not exist.")
+    if not all(link.startswith("https://") for _, link in args.credit):
+        raise StepError("The link in --credit must start with https://")
     name = slug(args.name or source.stem)
     if not name:
         raise StepError("Give the scene a name with --name.")
@@ -137,6 +143,8 @@ def run_steps(scene: Scene, name: str, source: Path, args: argparse.Namespace) -
 
     title = args.title or name.replace("-", " ").capitalize()
     given = {"title": title, "sizes": args.sizes, "floaters": not args.keep_floaters}
+    if args.credit:
+        given["credits"] = [{"text": text, "link": link} for text, link in args.credit]
     if pending("publish", given):
         best = scene.path("train") / scene.facts("train")["best"] / "scene.ply"
         with scene.working("publish", given) as (out, facts):

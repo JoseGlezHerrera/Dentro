@@ -1,6 +1,6 @@
 # 1. Tools for phase 0
 
-Date: 2026-12-30. Status: accepted for phase 0; to be reviewed with its results.
+Date: 2026-12-30, updated 2026-12-31 with the first results. Status: accepted for phase 0.
 
 ## Context
 
@@ -21,8 +21,11 @@ installed without touching the system.
 
 - **Brush from a commit, not from its last release.** Release 0.3.0 (September 2025) draws part of its
   training choices from an unseeded generator, so equal runs differ
-  ([issue 525](https://github.com/ArthurBrussee/brush/issues/525)). The pinned commit seeds it. The issue is
-  still open, so the pipeline trains twice by default and keeps the better run.
+  ([issue 525](https://github.com/ArthurBrussee/brush/issues/525)). The pinned commit seeds it. Two
+  runs differed by 0.02 dB at most on two phone videos, and by 0.5 dB on a set of 128 photos. One is the default,
+  because a second one doubles the time; `--runs 2` keeps the better of two.
+- **The global mapper by default.** On five captures it placed as many frames as the incremental one, or
+  more: 283 against 186 of 285 in a living room, 78 against 66 of 78 around a car. `--mapper both` compares.
 - **The COLMAP wheel, not a full build.** COLMAP bundles SiftGPU, whose licence only allows non-profit use,
   and LSD, which is AGPL. The wheel leaves SiftGPU out. It also lacks ALIKED, which copes better with plain
   walls. If rooms fail, the next step is our own build with ONNX on, and OpenGL, the GUI and LSD off.

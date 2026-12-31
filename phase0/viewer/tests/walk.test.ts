@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildWalk, forward, keepInside, turn, viewAt, type Frame, type Quat, type Vec3 } from "../src/walk.ts";
+import { buildWalk, entrance, forward, keepInside, nearestStop, stroll, turn, viewAt, type Frame, type Quat, type Vec3 } from "../src/walk.ts";
 
 const facing = (yaw: number, pitch = 0): Quat => {
   const [cy, sy, cp, sp] = [Math.cos(yaw / 2), Math.sin(yaw / 2), Math.cos(pitch / 2), Math.sin(pitch / 2)];
@@ -72,8 +72,41 @@ test("two laps at different heights settle on the higher one", () => {
   near(keepInside(buildWalk([...lap(), ...low]), [1.6, 0, 0], 0.8)[1], 1.5, 0.1);
 });
 
+test("a tour strolls along a corridor and slows down to turn a corner", () => {
+  near(stroll(buildWalk(corridor(6)), 1, 0.1), 1.045, 1e-9);
+  const corner = Array.from({ length: 60 }, (_, i): Frame => ({ p: [0, 1.4, -i / 20], q: facing(i < 30 ? 0 : 2.5) }));
+  const walk = buildWalk(corner);
+  let [along, slowest] = [0, Infinity];
+  while (along < walk.length) {
+    const next = stroll(walk, along, 1 / 30);
+    const turned = Math.abs(turn(viewAt(walk, along).yaw, viewAt(walk, next).yaw)) * 30;
+    assert.ok(turned < 0.7, `turns at ${turned} radians per second`);
+    assert.ok(next > along, "it never gets stuck");
+    [slowest, along] = [Math.min(slowest, (next - along) * 30), next];
+  }
+  assert.ok(slowest < 0.2);
+  assert.equal(stroll(walk, 1, 0), 1);
+});
+
+test("visitors enter where most of the place is ahead", () => {
+  const ahead = buildWalk(corridor(6));
+  assert.equal(entrance(ahead), 0);
+  const backwards = buildWalk(corridor(6).map((frame) => ({ ...frame, q: facing(Math.PI) })));
+  assert.ok(entrance(backwards) > backwards.stops.length - 3);
+  const floor = corridor(6).map((frame, i): Frame => ({ ...frame, q: facing(0, i < 20 ? -1.2 : 0) }));
+  assert.ok(viewAt(buildWalk(floor), entrance(buildWalk(floor)) * 0.05).pitch > -0.45, "not staring at the floor");
+});
+
+test("a tour resumes on the lap that looks the same way", () => {
+  const back = corridor(6).toReversed().map((frame): Frame => ({ ...frame, q: facing(Math.PI) }));
+  const walk = buildWalk([...corridor(6), ...back]);
+  for (const yaw of [0, Math.PI]) near(turn(walk.stops[nearestStop(walk, [0, 1.4, -3], yaw)]!.yaw, yaw), 0, 0.2);
+});
+
 test("a phone that never moved is still a place to stand", () => {
   const walk = buildWalk([{ p: [1, 1.5, 2], q: facing(0.4) }]);
+  assert.equal(entrance(walk), 0);
+  assert.equal(stroll(walk, 0, 1), 0.45);
   assert.deepEqual(viewAt(walk, 3).p, [1, 1.5, 2]);
   assert.throws(() => buildWalk([]));
 });

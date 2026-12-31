@@ -15,6 +15,9 @@ phase0/dentro report                         # writes docs/measurements/phase-0.
 resumes at the step it was on. Only `train` needs the graphics card, and it refuses to start while a game
 is using it. `--until cameras` does everything before it.
 
+Footage by somebody else needs a licence that allows public use, and usually a credit on the page.
+`--credit TEXT LINK` adds one; repeat it for the author and the licence. See `docs/demo-scenes.md`.
+
 Scenes, videos and binaries live in `~/.local/share/dentro`, outside the repo. Set `DENTRO_DATA` to move them.
 
 ## Tests

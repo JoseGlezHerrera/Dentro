@@ -133,6 +133,8 @@ async function visit(scene: string): Promise<void> {
   await tab.until("document.documentElement.dataset.ready === 'yes'");
   const touring = "document.getElementById('tour').getAttribute('aria-pressed') === 'true'";
   assert.equal(await tab.read(touring), true, "the tour starts by itself");
+  const credits = await tab.read<string[]>("[...document.querySelectorAll('#credits a')].map((a) => `${a.textContent} ${a.href}`)");
+  assert.deepEqual(credits, ["Somebody https://example.org/room", "CC BY 4.0 https://example.org/licence"]);
   await sleep(2500);
   await tab.photo("tour");
 

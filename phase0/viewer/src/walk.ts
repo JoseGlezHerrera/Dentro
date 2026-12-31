@@ -27,6 +27,9 @@ export interface Walk {
 const SPACING = 0.05;
 const SMOOTHING_FRAMES = 4;
 const MAX_LOOP_GAP = 1.2;
+const TOUR_SPEED = 0.45; // metres per second
+const TOUR_TURN = 0.45; // radians per second; faster makes people dizzy
+const IN_SIGHT = 0.9; // cosine of the angle around the middle of the view
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const flatDistance = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -126,11 +129,38 @@ export function viewAt(walk: Walk, metres: number): Stop {
   };
 }
 
-export function nearestStop(walk: Walk, p: Vec3): number {
+/** Where a tour gets to after this time: a stroll that slows down wherever the view turns. */
+export function stroll(walk: Walk, metres: number, seconds: number): number {
+  const stride = TOUR_SPEED * seconds;
+  const [now, next] = [viewAt(walk, metres), viewAt(walk, metres + stride)];
+  const turned = Math.hypot(turn(now.yaw, next.yaw), next.pitch - now.pitch);
+  const allowed = TOUR_TURN * seconds;
+  return metres + (turned > allowed ? (stride * allowed) / turned : stride);
+}
+
+/** The stop to enter by: the one that has most of the walk ahead, and so shows most of the place. */
+export function entrance({ stops }: Walk): number {
+  const every = Math.ceil(stops.length / 300);
+  const some = stops.filter((_, i) => i % every === 0);
+  const ahead = some.map(({ p, yaw, pitch }) => {
+    const view: Vec3 = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+    let seen = 0;
+    for (const { p: other } of some) {
+      const away = distance(p, other);
+      const along = view[0] * (other[0] - p[0]) + view[1] * (other[1] - p[1]) + view[2] * (other[2] - p[2]);
+      if (along > IN_SIGHT * away) seen += away;
+    }
+    return seen;
+  });
+  return ahead.indexOf(Math.max(...ahead)) * every;
+}
+
+/** The closest stop. With a yaw, one that also looks that way wins over another at the same spot. */
+export function nearestStop(walk: Walk, p: Vec3, yaw?: number): number {
   let best = 0;
   let least = Infinity;
   walk.stops.forEach((stop, i) => {
-    const d = flatDistance(stop.p, p);
+    const d = flatDistance(stop.p, p) + (yaw === undefined ? 0 : 0.3 * Math.abs(turn(stop.yaw, yaw)));
     if (d < least) [least, best] = [d, i];
   });
   return best;

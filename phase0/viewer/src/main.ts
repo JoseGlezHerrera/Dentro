@@ -3,7 +3,8 @@ import * as THREE from "three";
 
 import { text } from "./i18n.ts";
 import { summarize } from "./meter.ts";
-import { buildWalk, keepInside, nearestStop, turn, viewAt, type Frame, type Vec3, type Walk } from "./walk.ts";
+import { tiltRange, verticalAngle } from "./lens.ts";
+import { buildWalk, entrance, keepInside, nearestStop, stroll, turn, viewAt, type Frame, type Vec3, type Walk } from "./walk.ts";
 
 interface Variant {
   file: string;
@@ -15,14 +16,17 @@ interface Place {
   name: string;
   title: string;
   fovY: number;
+  aspect: number;
+  /** Average colours of the top and the bottom of the recording, shown where nothing was recorded. */
+  backdrop: [string, string];
   roamRadius: number;
+  /** Whom to thank when somebody else took the pictures. */
+  credits?: { text: string; link: string }[];
   frames: Frame[];
   variants: Variant[];
 }
 
 const WALK_SPEED = 1.0; // metres per second
-const TOUR_SPEED = 0.45;
-const MAX_PITCH = 1.2;
 const EASING = 5; // per second
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -59,12 +63,29 @@ function chooseVariant(place: Place): Variant {
   return best;
 }
 
+/** A soft gradient from the colours of the place, so its unrecorded edges are not black. */
+function backdrop([top, bottom]: [string, string]): THREE.Texture {
+  const paper = document.createElement("canvas");
+  [paper.width, paper.height] = [2, 256];
+  const pen = paper.getContext("2d")!;
+  const gradient = pen.createLinearGradient(0, 90, 0, 166);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  pen.fillStyle = gradient;
+  pen.fillRect(0, 0, 2, 256);
+  const texture = new THREE.CanvasTexture(paper);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 class Visitor {
   position: Vec3;
   yaw: number;
   pitch: number;
   touring = false;
   walking = 0;
+  tilt: [number, number] = [-1.2, 1.2];
   strafing = 0;
   private along = 0;
   private aim: { yaw: number; pitch: number };
@@ -74,28 +95,28 @@ class Visitor {
   constructor(walk: Walk, radius: number) {
     this.walk = walk;
     this.radius = radius;
-    const start = viewAt(walk, 0);
+    const start = viewAt(walk, entrance(walk) * walk.spacing);
     this.position = [...start.p];
     [this.yaw, this.pitch] = [start.yaw, start.pitch];
     this.aim = { yaw: this.yaw, pitch: this.pitch };
   }
 
   startTour(): void {
-    this.along = nearestStop(this.walk, this.position) * this.walk.spacing;
+    this.along = nearestStop(this.walk, this.position, this.yaw) * this.walk.spacing;
     this.touring = true;
   }
 
   look(dYaw: number, dPitch: number): void {
     this.touring = false;
     this.aim.yaw += dYaw;
-    this.aim.pitch = THREE.MathUtils.clamp(this.aim.pitch + dPitch, -MAX_PITCH, MAX_PITCH);
+    this.aim.pitch = THREE.MathUtils.clamp(this.aim.pitch + dPitch, ...this.tilt);
   }
 
   step(seconds: number): void {
     const ease = 1 - Math.exp(-EASING * seconds);
     let goal = this.position;
     if (this.touring) {
-      this.along += TOUR_SPEED * seconds;
+      this.along = stroll(this.walk, this.along, seconds);
       const view = viewAt(this.walk, this.along);
       this.aim = { yaw: view.yaw, pitch: view.pitch };
       goal = view.p;
@@ -205,32 +226,37 @@ async function open(name: string): Promise<void> {
   const walk = buildWalk(place.frames);
   element("title").textContent = place.title;
   document.title = `${place.title} · Dentro`;
+  for (const credit of place.credits ?? []) {
+    const link = document.createElement("a");
+    [link.textContent, link.href, link.target, link.rel] = [credit.text, credit.link, "_blank", "noopener noreferrer"];
+    element("credits").append(link);
+  }
 
   const pixelRatio = Math.min(devicePixelRatio, numberFrom("dpr", touch ? 1.5 : 2));
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(pixelRatio);
   const scene = new THREE.Scene();
+  scene.background = backdrop(place.backdrop);
+  const visitor = new Visitor(walk, place.roamRadius);
   const camera = new THREE.PerspectiveCamera(place.fovY, 1, 0.05, 500);
   camera.rotation.order = "YXZ";
   const fit = (): void => {
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
-    // The recorded angle is kept on the short side, so a phone held upright does not feel zoomed in.
-    const recorded = THREE.MathUtils.degToRad(place.fovY);
-    const vertical = camera.aspect >= 1 ? recorded : 2 * Math.atan(Math.tan(recorded / 2) / Math.max(camera.aspect, 0.6));
-    camera.fov = Math.min(80, THREE.MathUtils.radToDeg(vertical));
+    camera.fov = verticalAngle(place, camera.aspect);
+    visitor.tilt = tiltRange(place.frames, place.fovY, camera.fov);
     camera.updateProjectionMatrix();
   };
   fit();
   addEventListener("resize", fit);
 
-  const useLod = query.get("lod") === "1";
-  scene.add(new SparkRenderer({ renderer, enableLod: useLod, maxStdDev: Math.sqrt(numberFrom("spread", touch ? 5 : 8)) }));
+  // Brush blends splats in order of depth while it trains. Spark's default, distance, looks up to 2 dB worse.
+  const maxStdDev = Math.sqrt(numberFrom("spread", touch ? 5 : 8));
+  scene.add(new SparkRenderer({ renderer, sortRadial: false, maxStdDev }));
   element("progress").hidden = false;
   const bar = element("progress").firstElementChild as HTMLElement;
   const splats = new SplatMesh({
     url: `${folder}/${variant.file}`,
-    lod: useLod,
     onProgress: (event) => {
       bar.style.width = `${Math.min(100, (100 * event.loaded) / (event.total || variant.bytes))}%`;
     },
@@ -239,7 +265,6 @@ async function open(name: string): Promise<void> {
   const loadedAt = performance.now();
   scene.add(splats);
 
-  const visitor = new Visitor(walk, place.roamRadius);
   const seconds = numberFrom("measure", 0);
   const gaps: number[] = [];
   let [last, shown, shownAt] = [performance.now(), 0, 0];
@@ -252,7 +277,7 @@ async function open(name: string): Promise<void> {
     const bounds = [...box.min.toArray(), ...box.max.toArray()].map((value) => Math.round(value * 100) / 100);
     const result = {
       scene: name, file: variant.file, format: variant.format, splats: splats.splats?.getNumSplats() ?? 0,
-      bytes: variant.bytes, device: query.get("device") ?? "unknown", pixelRatio, lod: useLod,
+      bytes: variant.bytes, device: query.get("device") ?? "unknown", pixelRatio,
       canvas: `${canvas.width}x${canvas.height}`, loadedMs: Math.round(loadedAt), shownMs: Math.round(shownAt), bounds, ...rate,
     }; // prettier-ignore
     const meter = element<HTMLOutputElement>("meter");

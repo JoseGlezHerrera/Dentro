@@ -23,7 +23,8 @@ walk() {
 }
 build() {
   DENTRO_DATA="$work/$1" DENTRO_BRUSH="$PWD/tests/fake_brush.py" DENTRO_SPLAT_GPU=cpu ./dentro build "$work/room.mp4" \
-    --mapper "$1" --threads 8 --sizes 10000 1000000 --keep-floaters "${@:2}" &&
+    --mapper "$1" --threads 8 --sizes 10000 1000000 --keep-floaters \
+    --credit "Somebody" https://example.org/room --credit "CC BY 4.0" https://example.org/licence "${@:2}" &&
     solver /tests/check_room.py "/data/$1/scenes/room/cameras/cameras.json" "/data/$1/scenes/room/frames/times.json"
 }
 page() {
@@ -34,7 +35,7 @@ page() {
   kill "$server"
   return $code
 }
-global() { build global && { [[ -z "${BROWSER:-}" ]] || page; }; }
+global() { build global --runs 2 && { [[ -z "${BROWSER:-}" ]] || page; }; }
 incremental() { build incremental --until cameras; }
 
 failed=0

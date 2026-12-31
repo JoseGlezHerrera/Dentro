@@ -43,5 +43,5 @@ def run(
         finally:
             process.stdout.close()
     if code:
-        details = "\n".join(f"    {line}" for line in tail if line)
+        details = "\n".join(f"    {line[:300]}" for line in tail if line)
         raise StepError(f"{what} failed (exit {code}). Log: {log}\n{details}")

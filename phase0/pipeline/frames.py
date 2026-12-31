@@ -101,6 +101,17 @@ def choose(samples: list[Sample], per_second: float, limit: int) -> list[Sample]
     return [best[slot] for slot in sorted(best)]
 
 
+def one_of(indices: list[int]) -> str:
+    """ffmpeg expression that is true on these frames, given in order.
+
+    It is a balanced tree because ffmpeg refuses a plain sum of a few hundred terms.
+    """
+    if len(indices) == 1:
+        return f"eq(n,{indices[0]})"
+    half = len(indices) // 2
+    return f"if(lt(n,{indices[half]}),{one_of(indices[:half])},{one_of(indices[half:])})"
+
+
 def fit(side: int) -> str:
     return f"scale={side}:{side}:force_original_aspect_ratio=decrease:force_divisible_by=2"
 
@@ -124,7 +135,7 @@ def from_video(path: Path, out: Path, log: Path, facts: dict, *, per_second: flo
 
     images = out / "images"
     images.mkdir()
-    picks = "+".join(f"eq(n,{sample.index})" for sample in chosen)
+    picks = one_of([sample.index for sample in chosen])
     run(
         ["ffmpeg", "-nostdin", "-v", "error", "-i", path, "-an", "-map_metadata", "-1", "-vf",
          f"select='{picks}',{fit(min(side, video.long_side))}:flags=lanczos",
