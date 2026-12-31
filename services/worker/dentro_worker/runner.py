@@ -20,7 +20,8 @@ from .sandbox import STOP
 from .settings import JOBS, LOCK, PAUSED, SPLAT_GPU, STATUS, TRAINER
 from .state import Scene, write_json
 
-ASK_EVERY = 10.0  # seconds between questions while there is no work
+ASK_EVERY = 30.0  # seconds between questions while there is no work. Each one spends from a free plan
+ASK_EVERY_HERE = 2.0  # the same, when the API is on this computer
 LOOK_EVERY = 2.0  # seconds between looks at whether somebody needs the computer
 SCENE_KEYS = ("fovY", "aspect", "backdrop", "roamRadius", "frames", "variants")
 # What only a new recording can fix. Anything else is our fault, and is tried again.
@@ -197,7 +198,7 @@ class Worker:
         try:
             answer = self.api.ask("/claim", bell=bell, keeping=leftovers())
         except (Unreachable, Refused) as error:
-            return self.rest(f"The API does not answer as expected: {error}", ASK_EVERY * 3)
+            return self.rest(f"The API does not answer as expected: {error}", ASK_EVERY)
         for place in answer["gone"]:
             forget(JOBS / place)
         self.bell = answer["bell"]
@@ -205,7 +206,7 @@ class Worker:
             self.look_again = time.monotonic() + answer["again_in"]
         job = answer["job"]
         if not job:
-            return self.rest("Waiting for videos", ASK_EVERY)
+            return self.rest("Waiting for videos", ASK_EVERY_HERE if self.api.here else ASK_EVERY)
         self.quiet, self.bell = None, None
         started = time.monotonic()
         say(f"Job {job['id'][:8]}, try {job['attempt']}")

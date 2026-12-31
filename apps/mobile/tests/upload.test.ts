@@ -70,6 +70,18 @@ test("a cut only costs the part it was on", async () => {
   expect(server.asked).toEqual(["/api/place/upload/done"]);
 });
 
+test("an address that only gives cuts is changed for a new one", async () => {
+  const server = new Server();
+  const { send } = server;
+  server.send = async (url, ...rest) => {
+    if (url === "2?round=1") throw new Error("cut");
+    await send(url, ...rest);
+  };
+  await start(server).run;
+  expect(server.whole).toBe(await video.text());
+  expect(server.asked).toEqual(["/api/place/upload", "/api/place/upload/done"]);
+});
+
 test("when an address expires, asks for the parts that are missing and no others", async () => {
   const server = new Server();
   server.parts = ["stale"];

@@ -5,6 +5,8 @@ import { ApiError, ask, type PlaceState, type Plan } from "./api.ts";
 
 const TOGETHER = 3;
 const WAITS = [1000, 2000, 4000, 8000, 15_000];
+/** Some storages turn down an expired address in a way that browsers show as a cut. After these, a new one is asked for. */
+const TRIES = 4;
 
 /** The storage said no to a part. A fresh address usually solves it. */
 export class Stale extends Error {}
@@ -95,6 +97,7 @@ export class Upload {
               },
               this.stopping.signal,
             ),
+            TRIES,
           );
           arrived += bytes;
           accepted++;
@@ -116,8 +119,8 @@ export class Upload {
     await Promise.race([this.wait(WAITS[Math.min(tries, WAITS.length - 1)]!), this.stopped]);
   }
 
-  private async persist<T>(attempt: () => Promise<T>): Promise<T> {
-    for (let tries = 0; ; tries++) {
+  private async persist<T>(attempt: () => Promise<T>, tries = Infinity): Promise<T> {
+    for (let failed = 0; ; failed++) {
       if (this.stopping.signal.aborted) throw new ApiError("stopped");
       try {
         const result = await attempt();
@@ -125,7 +128,8 @@ export class Upload {
         return result;
       } catch (error) {
         if (error instanceof Stale || (error instanceof ApiError && error.code !== "offline" && error.code !== "strange")) throw error;
-        await this.rest(tries);
+        if (failed + 1 >= tries) throw new Stale();
+        await this.rest(failed);
       }
     }
   }

@@ -16,6 +16,7 @@ from .routes import owner, visitor, worker
 from .settings import get_settings
 
 MOST_BODY_BYTES = 1_000_000
+FOR_EVER = "public, max-age=31536000, immutable"
 
 
 class Envelope:
@@ -37,11 +38,25 @@ class Envelope:
                     headers["Cache-Control"] = "no-store"
             await send(message)
 
-        given = dict(scope["headers"])
-        length = given.get(b"content-length", b"0")
-        if b"transfer-encoding" in given or not length.isdigit() or int(length) > MOST_BODY_BYTES:
+        said = dict(scope["headers"]).get(b"content-length", b"0")
+        too_heavy = not said.isdigit() or int(said) > MOST_BODY_BYTES
+        # Some hosts pass bodies on in pieces, without saying how long they are.
+        body, more = bytearray(), True
+        while more and not too_heavy:
+            piece = await receive()
+            if piece["type"] == "http.disconnect":
+                return
+            body += piece.get("body", b"")
+            more, too_heavy = piece.get("more_body", False), len(body) > MOST_BODY_BYTES
+        if too_heavy:
             return await problems.answer(413, "too_heavy")(scope, receive, dressed)
-        await self.app(scope, receive, dressed)
+
+        whole: list[Message] = [{"type": "http.request", "body": bytes(body), "more_body": False}]
+
+        async def again() -> Message:
+            return whole.pop() if whole else await receive()
+
+        await self.app(scope, again, dressed)
 
 
 class Pages(StaticFiles):
@@ -56,7 +71,7 @@ class Pages(StaticFiles):
             response = await super().get_response("index.html", scope)
         # Built files carry a digest in their name, so they never change. The rest is asked for every time.
         built = "assets" in Path(path).parts
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if built else "no-cache"
+        response.headers["Cache-Control"] = FOR_EVER if built else "no-cache"
         return response
 
 

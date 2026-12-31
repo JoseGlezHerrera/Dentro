@@ -25,7 +25,7 @@ services/worker/setup.sh      # once: builds the containers, about 7 minutes
 ./local.sh --phone            # also opens it on an Android phone plugged in by USB
 ```
 
-Nothing outside the computer can connect to it.
+Nothing outside the computer can connect to it. [Publishing it](docs/deploy.md) takes three free accounts.
 
 ## Checks
 

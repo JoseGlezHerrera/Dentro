@@ -28,6 +28,8 @@ MADE = {
 
 
 class FakeApi:
+    here = False
+
     def __init__(self, **answers):
         self.asked, self.sent, self.answers = [], [], answers
 

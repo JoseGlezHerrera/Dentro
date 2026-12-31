@@ -1,4 +1,5 @@
 import base64
+import json
 
 import httpx2 as httpx
 import pytest
@@ -151,7 +152,13 @@ def test_answers_are_private(ready, client):
 
 def test_huge_bodies_are_not_even_read(client):
     assert client.post("/api/places", content=b"x" * 1_000_001).status_code == 413
-    assert client.post("/api/places", content=iter([b"x"])).status_code == 413
+
+
+def test_bodies_in_pieces_are_read_up_to_the_same_limit(client, code):
+    asked = json.dumps({"code": code, "title": "In pieces", "bytes": 5_000_000, "agreed": True}).encode()
+    pieces = iter([asked[:9], b"", asked[9:]])
+    assert client.post("/api/places", content=pieces, headers={"Content-Type": "application/json"}).status_code == 201
+    assert client.post("/api/places", content=iter([b"x" * 400_000] * 3)).status_code == 413
 
 
 def test_codes_are_easy_to_dictate():

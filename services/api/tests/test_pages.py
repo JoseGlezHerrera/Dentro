@@ -3,6 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from dentro_api import vercel
 from dentro_api.main import create_app
 from dentro_api.settings import get_settings
 
@@ -54,3 +55,27 @@ def test_pages_may_only_talk_to_the_api_and_the_storage(pages):
 
 def test_what_the_api_says_is_never_cached(pages):
     assert pages.get("/api/scene").headers["cache-control"] == "no-store"
+
+
+def test_vercel_serves_them_with_the_same_headers(pages):
+    configuration = vercel.configuration(get_settings().s3_endpoint)
+    everywhere, *built = configuration["headers"]
+    here = pages.get("/nuevo").headers
+    assert everywhere["source"] == "/(.*)"
+    assert {one["key"]: one["value"] for one in everywhere["headers"]}.items() <= {
+        name.title(): value for name, value in here.items()
+    }.items()
+    # Vercel's own patterns: a group that may be missing, such as (e/)?, takes the slash before it along.
+    assert [one["source"] for one in built] == ["/assets/(.*)", "/e/assets/(.*)"]
+    for one in built:
+        assert one["headers"][0]["value"] == pages.get("/assets/app-1a2b.js").headers["cache-control"]
+
+
+def test_on_vercel_an_address_that_does_not_exist_goes_home():
+    from index import app
+
+    visitor = TestClient(app, follow_redirects=False)
+    assert visitor.get("/no-such-thing").headers["location"] == "/"
+    assert visitor.get("/api/scene").status_code == 401
+    for path in ("/api/nothing", "/assets/old-9z.js"):
+        assert visitor.get(path).status_code == 404

@@ -36,9 +36,13 @@ class NoRedirects(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(NoRedirects)
 
 
+def is_here(url: str) -> bool:
+    return urlsplit(url).hostname in {"localhost", "127.0.0.1"}
+
+
 def check_address(url: str) -> None:
     parts = urlsplit(url)
-    if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in {"localhost", "127.0.0.1"}):
+    if parts.scheme != "https" and not (parts.scheme == "http" and is_here(url)):
         raise ValueError(f"{parts.scheme}://{parts.hostname} is not safe: only https, or this same computer")
 
 
@@ -56,7 +60,7 @@ def patiently(attempt, tries: int = 4):
 class Api:
     def __init__(self, address: str, token: str) -> None:
         check_address(address)
-        self.address, self.token = address.rstrip("/"), token
+        self.address, self.token, self.here = address.rstrip("/"), token, is_here(address)
 
     def ask(self, path: str, **body: object) -> dict:
         request = urllib.request.Request(  # noqa: S310  # the address was checked above

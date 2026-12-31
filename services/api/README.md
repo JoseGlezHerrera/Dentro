@@ -25,6 +25,8 @@ uv run python -m dentro_api.admin list
 uv run python -m dentro_api.admin revoke ID
 ```
 
-An invite can also be sent as a link, with the code after the `#`: `https://the.site/nuevo#CODE`.
+An invite can also be sent as a link, with the code after the `#`: `https://the.site/nuevo#CODE`. For the published site,
+`../../admin.sh` does all of this with its settings. `index.py` and `dentro_api/vercel.py` are only for
+[publishing it on Vercel](../../docs/deploy.md).
 
 `./test.sh` runs every check against a real PostgreSQL and a real storage that last as long as the script.
