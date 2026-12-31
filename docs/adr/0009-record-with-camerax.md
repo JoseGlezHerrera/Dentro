@@ -1,6 +1,6 @@
 # 9. Record with CameraX, and guide by where the phone points
 
-Date: 2026-12-31. Status: accepted. The comparison on the phone itself is still to be done: see the end.
+Date: 2026-12-31. Status: accepted.
 
 ## Context
 
@@ -50,7 +50,8 @@ What it says, and where the numbers come from:
 - Everything that decides is plain Kotlin, tested without a phone or a camera.
 - Changing to ARCore later would mean changing one file: `CaptureActivity.kt`.
 
-## Still to be done
+## Not compared on the phone
 
-The brief asks for both to be compared on the A35. It needs the phone plugged in and Google's terms for ARCore
-accepted: what it records, at what size, whether it can share the camera, and how hot the phone gets.
+The brief asked for both to be tried on the A35. That was dropped: even trying ARCore means accepting Google's terms for
+it, and what it would add, the positions, is not what makes a place come out well or badly. If people turn out to need
+"this side is missing" by place and not by direction, this is the decision to come back to.

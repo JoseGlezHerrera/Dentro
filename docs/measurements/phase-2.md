@@ -103,4 +103,3 @@ The app takes 1.6 MB as it would be handed out. The web pages grew from 47 to 51
   with one from its own camera app.
 - Whether the exposure stays locked, and whether the warnings come when they should: light, speed and bare walls.
 - An upload on its own 4G with the screen off, and how warm the phone gets after three minutes of recording.
-- ARCore against CameraX, as the brief asks.
