@@ -1,4 +1,4 @@
-/** node e2e/journey.ts INVITATION VIDEO SCREENSHOT_FOLDER   (e2e/run.sh prepares everything and calls it) */
+/** node e2e/journey.ts INVITATION VIDEO SCREENSHOT_FOLDER   (e2e/run.sh and e2e/published.sh prepare everything) */
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
@@ -9,7 +9,12 @@ import { Browser, type Tab } from "./browser.ts";
 
 const [invitation, video, folder] = process.argv.slice(2) as [string, string, string];
 const site = new URL(invitation).origin;
-const files = `http://localhost:${process.env["FILES_PORT"]}`;
+const {
+  DENTRO_S3_ENDPOINT: files = `http://localhost:${process.env["FILES_PORT"]}`,
+  DENTRO_S3_KEY: filesKey = "local",
+  DENTRO_S3_SECRET: filesSecret = "local-secret",
+  DENTRO_S3_REGION: filesRegion = "us-east-1",
+} = process.env;
 const jobs = join(process.env["DENTRO_DATA"]!, "jobs");
 const browser = await Browser.start(folder);
 const owner = await browser.phone();
@@ -23,21 +28,21 @@ async function step(title: string, check: () => Promise<void>): Promise<void> {
 
 /** Everything the storage holds right now, asked with its own keys instead of trusting the API. */
 async function stored(): Promise<string[]> {
-  const [key, secret, now] = ["local", "local-secret", new Date().toISOString().replace(/[-:]|\.\d+/g, "")];
-  const scope = `${now.slice(0, 8)}/us-east-1/s3/aws4_request`;
+  const now = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+  const scope = `${now.slice(0, 8)}/${filesRegion}/s3/aws4_request`;
   const empty = createHash("sha256").digest("hex");
   const headers = { host: new URL(files).host, "x-amz-content-sha256": empty, "x-amz-date": now };
   const names = Object.keys(headers).join(";");
   const lines = Object.entries(headers).map(([name, value]) => `${name}:${value}\n`).join("");
   const request = ["GET", "/dentro", "list-type=2", lines, names, empty].join("\n");
   const toSign = ["AWS4-HMAC-SHA256", now, scope, createHash("sha256").update(request).digest("hex")].join("\n");
-  const signing = scope.split("/").reduce<string | Buffer>((k, part) => createHmac("sha256", k).update(part).digest(), `AWS4${secret}`);
+  const signing = scope.split("/").reduce<string | Buffer>((k, part) => createHmac("sha256", k).update(part).digest(), `AWS4${filesSecret}`);
   const signature = createHmac("sha256", signing).update(toSign).digest("hex");
   const { host: _, ...sent } = headers;
-  const authorization = `AWS4-HMAC-SHA256 Credential=${key}/${scope}, SignedHeaders=${names}, Signature=${signature}`;
+  const authorization = `AWS4-HMAC-SHA256 Credential=${filesKey}/${scope}, SignedHeaders=${names}, Signature=${signature}`;
   const answer = await fetch(`${files}/dentro?list-type=2`, { headers: { ...sent, authorization } });
   assert.equal(answer.status, 200);
-  return [...(await answer.text()).matchAll(/<Key>([^<]+)/g)].map((match) => match[1]!);
+  return [...(await answer.text()).matchAll(/<Key>([^<]+)/g)].map((match) => match[1]!).filter((name) => name !== "queue/bell");
 }
 
 /** How many parts of the video are already in the storage. */
@@ -64,6 +69,7 @@ async function fill(tab: Tab, title: string, file: string): Promise<void> {
 
 let link = "";
 let key = "";
+const before = await stored();
 try {
   const home = await owner.open(`${site}/?lang=es`);
   await step("the home page says what this is", async () => {
@@ -101,7 +107,7 @@ try {
     assert.equal(await arrived(key), 2);
     await tab.photo("3-cut");
     await tab.allow(`${files}/*`, "PUT", 1);
-    for (let i = 0; i < 50 && (await arrived(key)) < 3; i++) await sleep(200);
+    for (let i = 0; i < 60 && (await arrived(key)) < 3; i++) await sleep(500);
     assert.equal(await arrived(key), 3, "it goes on by itself when the network is back");
     await tab.close();
 
@@ -115,7 +121,7 @@ try {
     await going.untilText("Reconstruyendo el sitio", 60);
     await going.photo("4-working", true);
     await going.untilText("Compartir", 240);
-    const left = await stored();
+    const left = (await stored()).filter((name) => !before.includes(name));
     assert.equal(left.filter((name) => name.endsWith("/video")).length, 0, `the video is still there: ${left}`);
     assert.ok(left.some((name) => name.endsWith(".sog")), `there is no scene: ${left}`);
     assert.deepEqual(existsSync(jobs) ? readdirSync(jobs) : [], [], "the worker keeps nothing");
@@ -158,7 +164,7 @@ try {
     await going.tap("Borrar este sitio");
     await going.tap("Borrar para siempre");
     await going.untilText("Ya no queda nada de este sitio");
-    assert.deepEqual(await stored(), ["queue/bell"]);
+    assert.deepEqual(await stored(), before);
     assert.deepEqual(going.problems, []);
     const again = await owner.open(`${site}/sitio#${key}`);
     await again.untilText("Aquí no hay ningún sitio");

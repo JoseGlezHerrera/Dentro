@@ -37,7 +37,6 @@ the `eu` jurisdiction in R2. It has to be chosen when each one is created.
 
 - **R2 warns about spending, but does not stop it.** What stops it is Dentro, at 8 GB. The rest is far away: with six
   videos a day and a computer that is always on, it uses less than 3% of the free operations.
-
 - **The portfolio is in the same Vercel account**, and both share its monthly limits. If Dentro used them up, the
   portfolio would stop too. A first visit takes 1.1 MB from Vercel, so 100 GB are about 80,000 visits a month. The worker
   asks for work every 30 seconds: a computer that is always on makes 86,000 of the 1,000,000 calls.

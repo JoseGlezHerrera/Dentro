@@ -54,12 +54,23 @@ The first time, Neon asks to accept its terms in the browser.
 **4. Worker.** `DENTRO_API`, with the address of the site, and the same `DENTRO_WORKER_TOKEN` go in
 `~/.config/dentro/worker.env`. [Its instructions](../services/worker/README.md) say how to start it with the computer.
 
+**5. A limit for each visitor.** The free plan has one rule of this kind, and it guards the keys and the plan itself. The
+second command shows what is about to change and asks for a confirmation:
+
+```bash
+npx vercel firewall rules add "API, per visitor" --project NAME --yes \
+  --condition '{"type":"path","op":"pre","value":"/api/"}' --action rate_limit \
+  --rate-limit-keys ip --rate-limit-window 600 --rate-limit-requests 600
+npx vercel firewall publish --project NAME
+```
+
 ## Every other time
 
 ```bash
 ./deploy.sh          # publishes what is in this folder, and checks that it answers
 ./deploy.sh check    # only checks
 ./admin.sh invite "neighbours" --days 30
+e2e/published.sh     # the whole journey through the published site, with the usual worker stopped
 ```
 
 Changing `DENTRO_SECRET` closes every place and every link. After changing any variable, `./deploy.sh settings` and then

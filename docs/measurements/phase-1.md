@@ -19,6 +19,23 @@ once it is deployed.
 What travels in a first visit is 4.5 MB: the place, 1.1 MB of code that draws it and 14 kB of everything else. The code
 and the place download at the same time, so the cover does not wait for either.
 
+## Through the published site
+
+The public living room in Berlin, a file of 3.3 MB, opened on 2026-12-31 from the link that anybody would get. The
+servers and their encrypted connections are real. The browser is on the desktop and slows its network down. Two first
+visits on each, with everything awake.
+
+| Network | Cover | Name of the place | Inside |
+| --- | --- | --- | --- |
+| 4G, 9 Mbit/s and 170 ms | 0.5 and 0.7 s | 0.7 and 0.9 s | **4.7 and 5.0 s** |
+| LTE, 12 Mbit/s and 70 ms | 0.3 s | 0.4 and 0.5 s | 3.5 s |
+| No limits | 0.2 s | 0.3 and 0.4 s | 0.9 and 1.1 s |
+
+A desktop draws sooner than a phone. The A35 on a real 4G is still to be measured, and so is the first visit after a
+quiet while, which has to wake up the function and the database.
+
+The whole journey through it takes 58 s with the synthetic video, from the form to a deleted place: `e2e/published.sh`.
+
 ## What containers cost
 
 3,000 training steps on the garden with the RX 6900 XT, in seconds: 34.5 outside, 34.8 inside with 20 processors and

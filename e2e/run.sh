@@ -17,16 +17,7 @@ export DATA=none DENTRO_DATA="$work/worker" DENTRO_TRAINER=points DENTRO_SPLAT_G
 PORT="$(free_port)" FILES_PORT="$(free_port)" PG_PORT="$(free_port)"
 export PORT FILES_PORT PG_PORT DENTRO_PART_BYTES=5242880
 
-make_video() {
-  services/worker/tests/walk.sh "$work/room.mp4"
-  # A box that players skip makes it as heavy as a real one, so it travels in several parts.
-  python3 - "$work/room.mp4" <<'PYTHON'
-import os, struct, sys
-with open(sys.argv[1], "ab") as video:
-    video.write(struct.pack(">I4s", 24_000_008, b"free") + os.urandom(24_000_000))
-PYTHON
-}
-make_video & video=$!
+e2e/video.sh "$work/room.mp4" 24000000 & video=$!
 apps/build.sh
 ./local.sh >"$work/server.log" 2>&1 & server=$!
 for _ in $(seq 300); do

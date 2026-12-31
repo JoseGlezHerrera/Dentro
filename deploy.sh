@@ -53,10 +53,21 @@ send_settings() {
   done
 }
 
+# The address takes a few seconds to show what has just been published.
+arrive() {
+  local script
+  script="$(grep -o '/assets/[^"]*\.js' apps/dist/index.html | head -1)"
+  for _ in $(seq 30); do
+    if curl --silent --max-time 10 "$DENTRO_SITE/" | grep --fixed-strings -- "$script" >/dev/null; then return; fi
+    sleep 1
+  done
+  echo "After half a minute, $DENTRO_SITE still does not show this version" >&2
+}
+
 check() {
   local bad=0
   expect() { # what, pattern, curl arguments
-    if curl --silent --show-error --max-time 30 "${@:3}" | tr -d '\r' | grep --quiet --extended-regexp --ignore-case -- "$2"; then
+    if curl --silent --show-error --max-time 30 "${@:3}" | tr -d '\r' | grep --extended-regexp --ignore-case -- "$2" >/dev/null; then
       echo "  ok   $1"
     else
       echo "  BAD  $1" && bad=1
@@ -85,6 +96,7 @@ case "${1:-publish}" in
     gather
     python -m alembic upgrade head
     "${vercel[@]}" deploy --cwd "$site" --project "$DENTRO_PROJECT" --prod --yes
+    arrive
     check
     ;;
   *) sed -n '2,6s/^# *//p' "$0" && exit 1 ;;
