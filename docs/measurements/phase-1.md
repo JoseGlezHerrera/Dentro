@@ -69,6 +69,15 @@ visits on each. The light version has 80,000 splats without changing shine, and 
 
 The phone draws the light version at 60 frames per second. While the good one replaced it, the longest frame took 50 ms.
 
+Once published, five more first visits through the phone's own SIM, at 19:46 on the same evening:
+
+| | Best | Median | Worst |
+| --- | --- | --- | --- |
+| Cover | 0.5 s | 0.6 s | 0.8 s |
+| Name of the place | 1.0 s | 1.1 s | 1.2 s |
+| Inside | 2.8 s | **3.9 s** | 4.5 s |
+| The good version | 6.5 s | 8.2 s | 14.3 s |
+
 ## A real video through the published site
 
 The public garden, 123 of its photographs turned into a video of 183 MB, on the RX 6900 XT. It was paused one minute

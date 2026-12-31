@@ -73,5 +73,10 @@ npx vercel firewall publish --project NAME
 e2e/published.sh     # the whole journey through the published site, with the usual worker stopped
 ```
 
+Publish before starting a worker with a new version: it could send places that the pages do not know how to open yet.
+
+The repository is not connected to Vercel, on purpose. It would publish every push, without waiting for the tests. And
+what is published is not the repository: `deploy.sh` puts it together, prepares the database and checks the result.
+
 Changing `DENTRO_SECRET` closes every place and every link. After changing any variable, `./deploy.sh settings` and then
 `./deploy.sh`.

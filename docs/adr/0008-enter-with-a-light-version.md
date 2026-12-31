@@ -1,6 +1,6 @@
 # 8. Enter with a light version
 
-Date: 2026-12-31. Status: proposed. Tested, not published yet.
+Date: 2026-12-31. Status: accepted, and published that day.
 
 ## Context
 
@@ -17,8 +17,9 @@ At the size of a phone the light version looks a little softer, and nothing is m
 
 ## Consequences
 
-- On the A35 the wait goes from 6.0 to 3.0 s on a normal 4G, and from 9.9 to 5.3 s on a slow one.
-- The good version comes 1.5 to 2.7 s later than it used to.
+- On the A35 with its own SIM, half an hour apart, the wait went from 7.9 to 3.9 s, and the worst of five visits from
+  13.1 to 4.5 s. All of them meet the goal.
+- The good version comes 1.5 to 2.7 s later than it used to, on the same imitated network.
 - A visit downloads 1 MB more, and each place takes 1 MB more of the storage.
 - The page goes first: the one published before stays with the first version it gets on a phone. A worker with this
   change must not send places to a site without it.
