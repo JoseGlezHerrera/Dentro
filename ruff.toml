@@ -1,0 +1,14 @@
+line-length = 120
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "PTH", "RUF", "ARG", "PLC", "PLE", "PLW"]
+ignore = [
+  "E501",  # the formatter decides about long lines
+  "S101",   # asserts are how the tests speak
+  "S603", "S607", "PLW1510",  # the worker runs podman from a list, never through a shell, and reads its exit code
+]
+
+[lint.per-file-ignores]
+"**/tests/*" = ["S", "ARG", "PLC", "PLW", "RUF012", "B023", "B905", "E731"]
+"**/dentro_worker/train.py" = ["ARG002"]  # a trainer takes what the interface gives, even if it needs less

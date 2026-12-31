@@ -12,7 +12,7 @@ installed without touching the system.
 
 | Step | Tool | Licence |
 | --- | --- | --- |
-| Sharp frames | ffmpeg 9.0.3, already on the host | GPL; this build is not redistributable |
+| Sharp frames | ffmpeg 9.0.3. Since phase 1, our own small build in a container (see 4) | LGPL |
 | Camera positions | COLMAP 4.2.1, `pycolmap` wheel, CPU only, in a container | BSD-3-Clause |
 | Training | Brush, commit `f0c682c` (2026-12-22), built in a container | Apache-2.0 |
 | Cleaning, SPZ and SOG | splat-transform 3.13.1 | MIT |
@@ -30,7 +30,7 @@ installed without touching the system.
   and LSD, which is AGPL. The wheel leaves SiftGPU out. It also lacks ALIKED, which copes better with plain
   walls. If rooms fail, the next step is our own build with ONNX on, and OpenGL, the GUI and LSD off.
 - **COLMAP 4.2.1 and not 4.2.0**, which had a regression in the global mapper.
-- **The solver already runs without network, privileges or a writable root**, as uploads will need in phase 1.
+- **The solver already ran without network, privileges or a writable root.** Since phase 1, so does everything else.
 
 ## Consequences
 

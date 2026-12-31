@@ -1,0 +1,29 @@
+# Everything that touches the graphics card. Two targets:
+#   splats   splat-transform (MIT), enough to publish a scene; what the tests use
+#   trainer  the same plus Brush (Apache-2.0), compiled from a pinned commit
+FROM docker.io/library/rust:1.100-slim-bookworm AS build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates git pkg-config libssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+ARG BRUSH_COMMIT=f0c682ccd370c4d1b7fa6ef60c02531587de82d2
+ARG JOBS=12
+WORKDIR /src
+RUN git init -q . \
+ && git fetch -q --depth 1 https://github.com/ArthurBrussee/brush.git "$BRUSH_COMMIT" \
+ && git checkout -q FETCH_HEAD
+RUN cargo build --release --locked --package brush-cli --jobs "$JOBS"
+
+FROM docker.io/library/node:26-slim AS converter
+WORKDIR /opt/splats
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --omit=dev --no-fund --no-audit
+
+# Fedora, because its Mesa is as recent as the one on the host and the card's driver lives in Mesa.
+FROM registry.fedoraproject.org/fedora-minimal:45 AS splats
+RUN dnf5 install -y --setopt=install_weak_deps=0 --nodocs mesa-vulkan-drivers nodejs26 vulkan-loader \
+ && dnf5 clean all
+COPY --from=converter /opt/splats /opt/splats
+ENV HOME=/tmp XDG_CACHE_HOME=/cache MESA_SHADER_CACHE_DIR=/cache
+
+FROM splats AS trainer
+COPY --from=build /src/target/release/brush-cli /usr/bin/brush-cli

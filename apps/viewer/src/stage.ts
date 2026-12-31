@@ -1,0 +1,151 @@
+/** Draws a place. The heavy half of the page: it downloads while the place does. */
+import { SparkRenderer, SplatFileType, SplatMesh } from "@sparkjsdev/spark";
+import * as THREE from "three";
+
+import { connect } from "./controls.ts";
+import { element } from "./dom.ts";
+import { tiltRange, verticalAngle } from "./lens.ts";
+import { summarize } from "./meter.ts";
+import { download, finerVariant, type Place, type Variant } from "./place.ts";
+import { Visitor } from "./visitor.ts";
+import { buildWalk } from "./walk.ts";
+
+const SMOOTH_FPS = 50; // above it there is room for more detail
+const TRIAL_SECONDS = 4;
+
+export interface Visit {
+  place: Place;
+  variant: Variant;
+  bytes: Promise<Uint8Array>;
+  query: URLSearchParams;
+  touch: boolean;
+  onEntered: () => void;
+  onLost: (error: Error) => void;
+}
+
+/** A soft gradient from the colours of the place, so its unrecorded edges are not black. */
+function backdrop([top, bottom]: [string, string]): THREE.Texture {
+  const paper = document.createElement("canvas");
+  [paper.width, paper.height] = [2, 256];
+  const pen = paper.getContext("2d")!;
+  const gradient = pen.createLinearGradient(0, 90, 0, 166);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  pen.fillStyle = gradient;
+  pen.fillRect(0, 0, 2, 256);
+  const texture = new THREE.CanvasTexture(paper);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+async function mesh(variant: Variant, fileBytes: Uint8Array): Promise<SplatMesh> {
+  const fileType = variant.format === "sog" ? SplatFileType.PCSOGSZIP : SplatFileType.SPZ;
+  const splats = new SplatMesh({ fileBytes, fileType });
+  await splats.initialized;
+  return splats;
+}
+
+export async function enter({ place, variant, bytes, query, touch, onEntered, onLost }: Visit): Promise<void> {
+  const canvas = element<HTMLCanvasElement>("view");
+  const numberFrom = (key: string, fallback: number): number => Number(query.get(key)) || fallback;
+  const pixelRatio = Math.min(devicePixelRatio, numberFrom("dpr", touch ? 1.5 : 2));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(pixelRatio);
+  const scene = new THREE.Scene();
+  scene.background = backdrop(place.backdrop);
+  const visitor = new Visitor(buildWalk(place.frames), place.roamRadius);
+  const camera = new THREE.PerspectiveCamera(place.fovY, 1, 0.05, 500);
+  camera.rotation.order = "YXZ";
+  const fit = (): void => {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.fov = verticalAngle(place, camera.aspect);
+    visitor.tilt = tiltRange(place.frames, place.fovY, camera.fov);
+    camera.updateProjectionMatrix();
+  };
+  fit();
+  addEventListener("resize", fit);
+
+  // Brush blends splats in order of depth while it trains. Spark's default, distance, looks up to 2 dB worse.
+  const maxStdDev = Math.sqrt(numberFrom("spread", touch ? 5 : 8));
+  scene.add(new SparkRenderer({ renderer, sortRadial: false, maxStdDev }));
+  let splats = await mesh(variant, await bytes);
+  const loadedAt = performance.now();
+  scene.add(splats);
+
+  const seconds = numberFrom("measure", 0);
+  const gaps: number[] = [];
+  let [last, shown, shownAt] = [performance.now(), 0, 0];
+  let [counting, tried] = [false, touch || Boolean(query.get("splats"))];
+
+  const finish = async (): Promise<void> => {
+    renderer.setAnimationLoop(null);
+    const rate = summarize(gaps);
+    const box = splats.getBoundingBox();
+    const bounds = [...box.min.toArray(), ...box.max.toArray()].map((value) => Math.round(value * 100) / 100);
+    const result = {
+      scene: query.get("scene"), file: variant.file, format: variant.format, splats: splats.splats?.getNumSplats() ?? 0,
+      bytes: variant.bytes, device: query.get("device") ?? "unknown", pixelRatio,
+      canvas: `${canvas.width}x${canvas.height}`, loadedMs: Math.round(loadedAt), shownMs: Math.round(shownAt), bounds, ...rate,
+    }; // prettier-ignore
+    const meter = element<HTMLOutputElement>("meter");
+    meter.hidden = false;
+    meter.textContent = `${result.splats} splats\n${rate.fps} fps (${rate.fpsSlowest} min)\n${result.shownMs} ms`;
+    const saved = await fetch("api/measurements", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(result),
+    }); // prettier-ignore
+    document.documentElement.dataset["measured"] = "yes";
+    const { next } = (await saved.json()) as { next: string | null };
+    if (next) location.replace(`?${next}`);
+  };
+
+  /** Bring in the detailed version behind the scenes. If anything goes wrong, the light one stays. */
+  const sharpen = async (): Promise<void> => {
+    const finer = finerVariant(place, variant);
+    if (!finer || summarize(gaps).fps < numberFrom("smooth", SMOOTH_FPS)) return;
+    try {
+      const detailed = await mesh(finer, await download(finer));
+      scene.add(detailed);
+      await new Promise((resolve) => setTimeout(resolve, 250)); // drawn and sorted before the other one leaves
+      scene.remove(splats);
+      splats.dispose();
+      splats = detailed;
+      document.documentElement.dataset["sharp"] = "yes";
+    } catch (error) {
+      console.warn("the detailed version did not load", error);
+    }
+  };
+
+  canvas.addEventListener("webglcontextlost", () => onLost(new Error("the graphics context was lost")));
+  renderer.setAnimationLoop((now) => {
+    const gap = now - last;
+    last = now;
+    visitor.step(Math.min(gap / 1000, 0.1));
+    camera.position.set(...visitor.position);
+    camera.rotation.set(visitor.pitch, visitor.yaw, 0);
+    renderer.render(scene, camera);
+
+    // Splats are sorted off the main thread, so the first frames may still be empty.
+    if (++shown === 4) {
+      shownAt = performance.now();
+      canvas.classList.add("ready");
+      onEntered();
+      connect(canvas, visitor, camera);
+      if (seconds || !matchMedia("(prefers-reduced-motion: reduce)").matches) element("tour").click();
+      document.documentElement.dataset["ready"] = "yes";
+    }
+    if (shown < 4 || (tried && !seconds)) return;
+    const elapsed = now - shownAt;
+    if (elapsed > 2000 && document.visibilityState === "visible") {
+      if (counting) gaps.push(gap);
+      counting = true;
+    }
+    if (seconds) {
+      if (elapsed > 2000 + seconds * 1000) void finish();
+    } else if (elapsed > 2000 + TRIAL_SECONDS * 1000) {
+      tried = true;
+      void sharpen();
+    }
+  });
+}

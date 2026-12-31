@@ -1,0 +1,29 @@
+# The smallest ffmpeg that reads phone videos. Uploads are hostile files, and every codec, format and
+# protocol left out is one less way in. LGPL build: nothing here enables GPL or non-free parts.
+FROM docker.io/library/debian:trixie-slim AS build
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl gcc libc6-dev make nasm xz-utils zlib1g-dev \
+ && rm -rf /var/lib/apt/lists/*
+ARG FFMPEG_VERSION=9.0.3
+# Checked against the signature of the FFmpeg release key on 2026-12-31.
+ARG FFMPEG_SHA256=ca9648b3add91f598ae8fecdddc18d8e58adc210efff22fd14a3ed39664aa7da
+ARG JOBS=12
+WORKDIR /src
+RUN curl -fsSL -o /tmp/ffmpeg.tar.xz "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" \
+ && echo "$FFMPEG_SHA256  /tmp/ffmpeg.tar.xz" | sha256sum --check --quiet \
+ && tar -xf /tmp/ffmpeg.tar.xz --strip-components=1
+RUN ./configure --prefix=/opt/ffmpeg --disable-everything --disable-autodetect --disable-network --disable-doc \
+      --disable-ffplay --disable-debug --enable-zlib --extra-cflags="-fstack-protector-strong -D_FORTIFY_SOURCE=2" \
+      --extra-ldflags="-static-pie -Wl,-z,relro,-z,now" --enable-pic \
+      --enable-protocol=file,pipe \
+      --enable-demuxer=mov,image2,image_jpeg_pipe,image_png_pipe \
+      --enable-parser=h264,hevc,mjpeg,png \
+      --enable-decoder=h264,hevc,mjpeg,png \
+      --enable-encoder=mjpeg,rawvideo,wrapped_avframe \
+      --enable-muxer=image2,null,rawvideo \
+      --enable-filter=blurdetect,crop,format,hflip,metadata,null,rotate,scale,select,split,transpose,vflip,vstack \
+ && make -j"$JOBS" \
+ && make install
+
+FROM scratch
+COPY --from=build /opt/ffmpeg/bin/ffmpeg /opt/ffmpeg/bin/ffprobe /usr/bin/

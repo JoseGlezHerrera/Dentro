@@ -1,0 +1,16 @@
+# Starts the worker with the session. It is not installed on its own: see README.md.
+[Unit]
+Description=Dentro worker, which turns the videos people send into places
+
+[Service]
+# The path to this repository
+ExecStart=%h/Escritorio/Dentro/dentro work
+Nice=10
+Restart=on-failure
+RestartSec=30
+# On stop, only the worker is told. It ends the container that is running and gives the job back.
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

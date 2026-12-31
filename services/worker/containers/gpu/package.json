@@ -1,0 +1,11 @@
+{
+  "name": "dentro-splat-tools",
+  "private": true,
+  "description": "Pinned splat conversion tools used by the worker.",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22.12" },
+  "dependencies": {
+    "@playcanvas/splat-transform": "3.13.1",
+    "playcanvas": "2.25.0"
+  }
+}

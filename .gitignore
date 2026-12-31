@@ -2,6 +2,10 @@
 node_modules/
 dist/
 __pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
 
 # Captures, scenes and secrets never belong here, wherever they end up
 *.mp4
