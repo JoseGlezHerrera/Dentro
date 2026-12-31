@@ -1,6 +1,6 @@
 # 7. A visit needs neither the database nor most of the API
 
-Date: 2026-12-31. Status: proposed. Tested, not published yet.
+Date: 2026-12-31. Status: accepted, and published that day.
 
 ## Context
 
@@ -33,7 +33,8 @@ first time somebody asks for something else. On one core of the desktop, visits 
 
 ## Consequences
 
-- The function itself still has to wake up. What a first visit gains has to be measured once this is published.
+- **A first visit after a quiet while gets in after 5.2 s instead of 8.3 s**, on the same simulated 4G. The API answers
+  it in 1.1 s instead of 3.8 s: the function itself still has to wake up.
 - `door.py` signs its own requests to the storage. That is delicate code to have, so the tests compare it with what
   boto3 signs, and it can only read.
 - Trying links at random no longer spends the database's hours.

@@ -31,7 +31,20 @@ visits on each, with everything awake.
 | LTE, 12 Mbit/s and 70 ms | 0.3 s | 0.4 and 0.5 s | 3.5 s |
 | No limits | 0.2 s | 0.3 and 0.4 s | 0.9 and 1.1 s |
 
-A desktop draws sooner than a phone. The A35 on a real 4G is still to be measured.
+A desktop draws sooner than a phone, and a network that the browser imitates is always the same. The Galaxy A35 through
+its own SIM, at 19:20 on New Year's Eve, five first visits that open every connection again
+(`node e2e/phone.ts LINK 5 mobile`):
+
+| | Best | Median | Worst |
+| --- | --- | --- | --- |
+| Cover | 0.6 s | 0.8 s | 0.9 s |
+| Name of the place | 1.2 s | 1.5 s | 2.1 s |
+| Inside | 4.1 s | **7.9 s** | 13.1 s |
+
+Two of the five missed the goal of 8 s. Nearly all of the wait was the place itself: its 3.3 MB took from 2.3 to 10.5 s.
+
+Once inside, the tour ran at 47 frames per second, looking around with a finger at 54 and walking at 59. The slowest 5%
+of the frames came at 29, 29 and 47.
 
 After a quiet while, the function and the database are asleep and the first visit wakes them up. One visit of each kind,
 on the same 4G:
@@ -39,9 +52,16 @@ on the same 4G:
 | | The API answers | Cover | Name of the place | Inside |
 | --- | --- | --- | --- | --- |
 | First after seven quiet minutes | 3.8 s | 0.9 s | 4.7 s | **8.3 s** |
-| Right after it | 0.2 s | 0.5 s | 0.7 s | 4.8 s |
+| The same, once visits stopped needing the database (decision 7) | 1.1 s | 0.6 s | 1.7 s | **5.2 s** |
+| Right after it, both times | 0.2 s | 0.5 s | 0.7 s | 4.8 s |
 
 The whole journey through it takes 58 s with the synthetic video, from the form to a deleted place: `e2e/published.sh`.
+
+## A real video through the published site
+
+The public garden, 123 of its photographs turned into a video of 183 MB, on the RX 6900 XT. It was paused one minute
+into the training, to see what happens. The job was handed back in 3 s, and when it went on it kept the frames and the
+cameras. From there it took 11.0 minutes until the place was ready. The storage kept the place and nothing of the video.
 
 ## What containers cost
 
