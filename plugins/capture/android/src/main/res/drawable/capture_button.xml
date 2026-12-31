@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/capture_unseen">
+    <item>
+        <shape>
+            <solid android:color="@color/capture_wood" />
+            <stroke android:width="1dp" android:color="@color/capture_unseen" />
+            <corners android:radius="32dp" />
+        </shape>
+    </item>
+</ripple>

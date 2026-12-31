@@ -10,7 +10,9 @@ build() {
 }
 (build mobile) & app=$!
 (build viewer) & viewer=$!
-wait "$app" && wait "$viewer"
+# One by one: joined with &&, a build that fails would not stop this, and the old pages would go on as if they were new.
+wait "$app"
+wait "$viewer"
 
 rm -rf dist
 mkdir -p dist

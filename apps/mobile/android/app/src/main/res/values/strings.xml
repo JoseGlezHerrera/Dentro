@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Dentro</string>
+    <string name="channel_sending">Videos being sent</string>
+    <string name="channel_news">Places that are ready</string>
+    <string name="sending">Sending “%1$s”</string>
+    <string name="sending_how">You can leave the app. It goes on by itself.</string>
+    <string name="ready">“%1$s” is ready</string>
+    <string name="ready_how">You can go in.</string>
+    <string name="failed">“%1$s” did not turn out well</string>
+    <string name="failed_how">Tap to see why and what to do.</string>
+</resources>

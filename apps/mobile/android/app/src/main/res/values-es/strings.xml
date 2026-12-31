@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_sending">Vídeos que se están subiendo</string>
+    <string name="channel_news">Sitios que ya están listos</string>
+    <string name="sending">Subiendo «%1$s»</string>
+    <string name="sending_how">Pueden salir de la aplicación. Sigue sola.</string>
+    <string name="ready">«%1$s» ya está</string>
+    <string name="ready_how">Ya pueden entrar.</string>
+    <string name="failed">«%1$s» no ha salido bien</string>
+    <string name="failed_how">Toquen para ver por qué y qué hacer.</string>
+</resources>

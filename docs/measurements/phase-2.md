@@ -1,0 +1,106 @@
+# Phase 2 results
+
+Everything here was measured on 2026-12-31 on the desktop or on a pretend phone. The Galaxy A35 has not run the app yet:
+the last section says what is still to be measured on it.
+
+## How the phone should record
+
+The same living room, 95 seconds recorded in 4K by the phone's own camera app, turned into what the app would record.
+The same frames, the same camera positions and 12,000 training steps for all of them. Each scene is compared with
+pictures of the original video that the training did not see.
+
+| Recording | Size | Likeness to the original |
+| --- | --- | --- |
+| 4K, H.264 at 48 Mbit/s, as recorded | 573 MB | 28.68 and 28.70 dB, in two runs |
+| 1080p, H.264 at 20 Mbit/s | 236 MB | 28.84 dB |
+| **1080p, HEVC at 10 Mbit/s** | **124 MB** | **28.81 dB** |
+| 1080p, H.264 at 10 Mbit/s | 118 MB | 28.50 dB |
+
+4K adds nothing: the pipeline works with frames of 1920 pixels. The app records HEVC at 10 Mbit/s when the phone has a
+chip for it, and H.264 at 20 when it does not. Two minutes take about 160 MB instead of 720, so sending them on a line
+that uploads 5 Mbit/s takes four minutes instead of nineteen.
+
+The encoder of this test was the desktop's, and the pictures came from a larger recording. The phone's own may do worse.
+
+## Turning on the spot
+
+The most natural way of recording a room is to stand in the middle and turn round, and it is the worst one: from a single
+place there is no telling how far away anything is. The ring of the app fills up all the same, and the first version of
+the pipeline published the result. It had placed 72 % of the frames, spread over seven kilometres.
+
+The first rule against it looked at the result: the angle between the views of each point, with a limit of 3°. **It let
+some through by chance.** When the positions mean nothing, so does what is measured on them: of six pieces of 13 seconds
+of a recording that never left the spot, two gave more than 3°, and the journey of the app published another.
+
+Now the pictures are asked, before there are any positions. To somebody who turns, everything turns at once. To somebody
+who walks, what is near moves more than what is far. So the turn between each two pictures is undone, and what is left
+is measured in thousandths of the long side of the picture. The answer is what a quarter of the pictures exceed with
+three others, so that a wrong match decides nothing. The lens is not known, because phones crop the picture to steady it:
+several are tried, and what counts is whether turning explains everything with any of them. It takes a second or two.
+
+| 29 recordings | Left after turning |
+| --- | --- |
+| Seven that never left the spot, one of them also in six pieces of 13 seconds | 0.9 to 2.1 ‰ |
+| **Limit: under this it is refused, and it says why** | **5 ‰** |
+| A virtual room, walking 1.2 m from its middle, three times | 15 to 18 ‰ |
+| Seven of real places, in video and in photos | 37 to 83 ‰ |
+
+A real phone is no noisier than the pretend one. In the corners of the living room the Galaxy A35 turned up to 45° moving
+less than 5 cm, and nine out of ten of those pairs of pictures were under 3.4 ‰.
+
+In between is who turns holding the phone away from the body. The path that a pretend phone really followed is known, so
+the positions that the solver found can be checked. It made the same three laps of a virtual room, 55 seconds each:
+
+| Distance from the middle | Left after turning | Frames placed | Typical error in the position | Now |
+| --- | --- | --- | --- | --- |
+| None: the hand turns | 1.6 ‰ | 72 % | Nonsense | Refused, and it says why |
+| 20 cm, phone close to the body | 2.5 ‰ | 67 % | 7 cm | Refused, and it says why |
+| 40 cm, arms stretched | 4.1 ‰ | 63 % | 8 cm | Refused, and it says why |
+| 1.2 m, walking | 17 ‰ | 79 % | 6 cm | Accepted |
+
+That room has large bare walls, which is why so many frames are lost in it. In a synthetic one with something to recognise
+everywhere, every frame is placed at any distance. Up to 20 cm (3.3 ‰) it is refused. 35 cm (5.9 ‰) are accepted, and
+they do give a sound place, although a small one: there is no walking further than the phone went.
+
+The app could notice it while they record, by comparing how much the picture moves with how much the gyroscope says it
+turned. That is only worth doing if people turn out to need it.
+
+The size that the solver estimates was right within 5 %: a circle of 1.20 m came out as 1.25, and one of 0.40 as 0.42.
+
+## Frames placed at random
+
+Solving the same walk round a virtual room ten times, leaving out other frames each time, and then with six different
+seeds each, put frames where nobody had been: **in 19 of the 60 solutions some frame was more than 10 metres away** from
+a room of 4 metres, and in the worst one it was 4.7 kilometres away. The tour visits every frame, so it would have taken
+people there.
+
+Those frames saw 0 to 5 of the points that the rest see, and with that few any position will do. The incremental mapper
+of COLMAP asks for 30 before it places a frame. The global one asks for nothing. Now a frame that sees fewer than 15
+counts as not placed.
+
+| Recording | Frames taken out | The furthest one, before and after |
+| --- | --- | --- |
+| The virtual room, 60 solutions | 7 to 14 of about 115 | 4.7 km and 2.3 m |
+| The living room, 95 seconds | 5 of 283 | 5.2 m and 5.1 m |
+| The car, the garden, Berlin and South Building | None | The same |
+
+## Sending with the app closed
+
+On a pretend phone with Android 17 and a line of 40 Mbit/s, which `e2e/app.sh` repeats in three minutes:
+
+| What happens | What the app does |
+| --- | --- |
+| The line goes and Android stops the app, both at half way | It starts again by itself and ends. The parts that had arrived are not sent again |
+| The phone is restarted half way | It goes on after starting, without opening the app |
+| The person leaves the app | It goes on, with a notification that shows how far it is |
+| The place is ready, or it is not | The phone says so, and the recording is deleted or given back |
+
+The app takes 1.6 MB as it would be handed out. The web pages grew from 47 to 51 kB, compressed.
+
+## Still to be measured on the Galaxy A35
+
+- Whether it records HEVC in 1080p without dropping frames, which the pretend phone cannot do, and how the scene compares
+  with one from its own camera app.
+- Whether the exposure stays locked, and whether the warnings come when they should: light, speed and bare walls.
+- An upload on its own 4G with the screen off, and how warm the phone gets after three minutes of recording.
+- ARCore against CameraX, as the brief asks.

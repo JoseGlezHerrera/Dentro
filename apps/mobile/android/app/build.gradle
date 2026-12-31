@@ -1,0 +1,35 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "io.github.joseglezherrera.dentro"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId = "io.github.joseglezherrera.dentro"
+        minSdk = rootProject.ext.minSdkVersion
+        targetSdk = rootProject.ext.targetSdkVersion
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+    androidResources {
+        // English and Spanish, like the pages. Libraries bring eighty more languages.
+        localeFilters += ["en", "es"]
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
+    implementation "androidx.core:core-splashscreen:${rootProject.ext.coreSplashScreenVersion}"
+    testImplementation "junit:junit:${rootProject.ext.junitVersion}"
+    testImplementation "org.json:json:20250517"
+    testImplementation "com.squareup.okhttp3:mockwebserver3:5.5.1"
+}
+
+apply from: 'capacitor.build.gradle'

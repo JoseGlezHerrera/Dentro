@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same, in the words of Android 11 and earlier: the pages' own memory, where the keys are, and only encrypted. -->
+<full-backup-content>
+    <include domain="root" path="app_webview/" requireFlags="clientSideEncryption" />
+</full-backup-content>

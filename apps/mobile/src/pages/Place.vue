@@ -7,8 +7,9 @@ import { day, explain, text } from "../i18n.ts";
 import Copy from "../parts/Copy.vue";
 import Progress from "../parts/Progress.vue";
 import Tips from "../parts/Tips.vue";
+import { phone } from "../phone.ts";
 import { doorOf, forget, homeOf, isKey, known, remember } from "../places.ts";
-import { startUpload, uploadOf, type Upload } from "../upload.ts";
+import { startUpload, uploadOf, type Sending } from "../upload.ts";
 
 const ASK_EVERY = 5000;
 /** How much of the wait each step takes, so the bar moves at an even pace and never goes back. */
@@ -18,12 +19,14 @@ const key = useRoute().hash.slice(1);
 const place = ref<PlaceState | null>(null);
 const over = ref<"" | "lost" | "removed">(isKey(key) ? "" : "lost");
 const trouble = ref("");
-const upload = shallowRef<Upload>();
+const upload = shallowRef<Sending>();
 const days = ref("");
 const closing = ref("");
 const removing = ref(false);
+/** The app still has a recording. It may be the one of this place, if it was not ready. */
+const left = ref(false);
 const busy = ref(false);
-const canSend = "share" in navigator;
+const canSend = Boolean(phone) || "share" in navigator;
 const title = computed(() => place.value?.title ?? known.find((one) => one.key === key)?.title);
 
 const share = computed(() => {
@@ -48,6 +51,7 @@ async function refresh(): Promise<void> {
   }
   clearTimeout(timer);
   const moving = !place.value || place.value.status === "queued" || place.value.status === "working";
+  if (!moving) void phone?.forget(key, place.value!.status !== "ready"); // they are seeing how it ended
   if (moving && !over.value) timer = setTimeout(refresh, ASK_EVERY);
 }
 
@@ -71,7 +75,7 @@ async function act(what: () => Promise<void>): Promise<void> {
   }
 }
 
-function follow(going: Upload): void {
+function follow(going: Sending): void {
   upload.value = going;
   going.done.then((state) => (place.value = state), tell).finally(() => {
     upload.value = undefined;
@@ -102,8 +106,10 @@ const create = (): Promise<void> =>
   });
 
 /** Closing the phone's own menu without choosing anybody is not a failure. */
-const send = (link: Link): Promise<void> =>
-  navigator.share({ text: text.place.sendText(place.value!.title), url: doorOf(link.token) }).catch(() => {});
+async function send(link: Link): Promise<void> {
+  const [words, url] = [text.place.sendText(place.value!.title), doorOf(link.token)];
+  await (phone ? phone.share(`${words} ${url}`) : navigator.share({ text: words, url })).catch(() => {});
+}
 
 const close = (link: Link): Promise<void> =>
   act(async () => {
@@ -114,7 +120,12 @@ const close = (link: Link): Promise<void> =>
 const remove = (): Promise<void> =>
   act(async () => {
     await ask("DELETE", "/place", key);
+    const unfinished = place.value?.status !== "ready";
     uploadOf(key)?.stop();
+    if (phone) {
+      await phone.forget(key, unfinished);
+      left.value = unfinished && Boolean(await phone.kept());
+    }
     forget(key);
     over.value = "removed";
   });
@@ -134,7 +145,8 @@ onBeforeUnmount(() => {
 
 <template>
   <section v-if="over" class="end">
-    <p role="status">{{ text.place[over] }}</p>
+    <p role="status">{{ left ? text.app.left : text.place[over] }}</p>
+    <RouterLink v-if="left" to="/nuevo">{{ text.app.see }}</RouterLink>
     <RouterLink to="/" class="main">{{ text.place.home }}</RouterLink>
     <RouterLink v-if="over === 'lost' && isKey(key)" to="/" @click="forget(key)">{{ text.place.unlist }}</RouterLink>
   </section>
@@ -146,8 +158,10 @@ onBeforeUnmount(() => {
       <template v-if="upload">
         <h2>{{ text.place.sending }}</h2>
         <Progress :share="upload.progress.sent / upload.progress.total" :label="text.place.sending" />
-        <p>{{ upload.progress.stuck ? text.place.waitingNetwork : text.place.sent(upload.progress.sent, upload.progress.total) }}</p>
-        <p class="aside">{{ text.place.stay }}</p>
+        <p v-if="upload.progress.wifi">{{ text.app.waiting }}</p>
+        <p v-else>{{ upload.progress.stuck ? text.place.waitingNetwork : text.place.sent(upload.progress.sent, upload.progress.total) }}</p>
+        <p class="aside">{{ phone ? text.app.leave : text.place.stay }}</p>
+        <button v-if="upload.progress.wifi" type="button" @click="upload.hurry?.()">{{ text.app.now }}</button>
       </template>
 
       <template v-else-if="!place">
@@ -156,8 +170,8 @@ onBeforeUnmount(() => {
 
       <template v-else-if="place.status === 'uploading'">
         <h2>{{ text.place.cut }}</h2>
-        <p>{{ text.place.cutHow }}</p>
-        <label class="picker">
+        <p>{{ phone ? text.app.elsewhere : text.place.cutHow }}</p>
+        <label v-if="!phone" class="picker">
           <input type="file" name="video" accept="video/*" :disabled="busy" @change="goOn" />
           <strong>{{ text.make.pick }}</strong>
         </label>
@@ -166,14 +180,14 @@ onBeforeUnmount(() => {
       <template v-else-if="place.status === 'queued'">
         <h2>{{ text.place.queued }}</h2>
         <p>{{ place.asleep ? text.place.asleep : text.place.ahead(place.ahead ?? 0) }}</p>
-        <p class="aside">{{ text.place.patience }}</p>
+        <p class="aside">{{ phone ? text.app.patience : text.place.patience }}</p>
       </template>
 
       <template v-else-if="place.status === 'working'">
         <h2>{{ text.place.working }}</h2>
         <Progress :share="share" :label="text.place.working" />
         <p>{{ text.place.steps[place.step ?? "frames"] }}</p>
-        <p class="aside">{{ text.place.patience }}</p>
+        <p class="aside">{{ phone ? text.app.patience : text.place.patience }}</p>
       </template>
 
       <template v-else-if="place.status === 'failed'">
@@ -226,7 +240,7 @@ onBeforeUnmount(() => {
     </section>
 
     <section class="key">
-      <p>{{ text.place.keep }}</p>
+      <p>{{ phone ? text.app.keep : text.place.keep }}</p>
       <Copy :what="homeOf(key)" :label="text.place.copyKey" />
     </section>
 

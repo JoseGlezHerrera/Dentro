@@ -1,4 +1,5 @@
 import type { Facts } from "./i18n.ts";
+import { phone } from "./phone.ts";
 
 export type Step = "frames" | "cameras" | "train" | "publish";
 export interface Problem extends Facts {
@@ -43,11 +44,12 @@ export async function ask<T>(method: string, path: string, key?: string, body?: 
   if (body !== undefined) headers["Content-Type"] = "application/json";
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, { method, headers, body: body === undefined ? null : JSON.stringify(body), cache: "no-store" });
+    const request = { method, headers, body: body === undefined ? null : JSON.stringify(body) };
+    response = await (phone ? phone.fetch(`/api${path}`, request) : fetch(`/api${path}`, { ...request, cache: "no-store" }));
   } catch {
     throw new ApiError("offline");
   }
   if (response.ok) return (response.status === 204 ? undefined : await response.json()) as T;
-  const { error = "strange", ...facts } = await response.json().catch(() => ({}));
-  throw new ApiError(String(error), facts as Facts);
+  const { error, ...facts } = await response.json().catch(() => ({}));
+  throw new ApiError(typeof error === "string" ? error : "strange", facts as Facts); // only the service answers with a word
 }

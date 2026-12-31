@@ -23,7 +23,13 @@ test("no sentence shows a hole where a fact was missing", () => {
   for (const language of Object.values(languages))
     for (const known of facts)
       for (const sentence of sentences(language.problems, known)) expect(sentence).not.toMatch(/undefined|NaN|null|\[object/);
-  expect(explain("lost", facts[1])).toContain("Solo se reconoció el 32 % del recorrido. Se perdió de 0:10 a 0:14, de 1:01 a 1:10.");
+  expect(explain("lost", facts[1])).toContain("Solo se reconoció el 32 % del recorrido. Donde más se perdió fue de 0:10 a 0:14, de 1:01 a 1:10.");
+});
+
+test("only the worst moments of a recording are listed", () => {
+  const gaps: [number, number][] = [[11, 12], [31, 35], [46, 54], [67, 69], [103, 107]]; // prettier-ignore
+  expect(explain("lost", { gaps })).toMatch(/^Donde más se perdió fue de 0:31 a 0:35, de 0:46 a 0:54, de 1:43 a 1:47\. Graben/);
+  expect(explain("lost", { gaps: [[4.1, 4.6]] })).toMatch(/^Donde más se perdió fue en 0:04\. Graben/);
 });
 
 test("every problem the API and the worker can report has its own sentence", () => {
@@ -40,7 +46,7 @@ test("every problem the API and the worker can report has its own sentence", () 
   // These never reach a person: either the app deals with them or they are the worker's business.
   const silent = ["not_found", "no_key", "gone", "not_uploading", "not_ready", "incomplete", "missing_file", "internal", "busy"];
   const known = new Set([...Object.keys(languages.es.problems), ...silent]);
-  const codes = new Set(found.filter((code) => /^(too_|full_|not_|no_|bad_|hdr|lost|gone|upload_|incomplete|invalid|missing_)/.test(code)));
+  const codes = new Set(found.filter((code) => /^(too_|full_|not_|no_|bad_|hdr|lost|still|gone|upload_|incomplete|invalid|missing_)/.test(code)));
   expect(codes.size).toBeGreaterThan(12);
   expect([...codes].filter((code) => !known.has(code))).toEqual([]);
 });

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Capture" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/capture_night</item>
+        <item name="colorAccent">@color/capture_lamp</item>
+    </style>
+
+    <style name="CaptureButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:background">@drawable/capture_button</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/capture_paper</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>

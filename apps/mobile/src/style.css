@@ -17,6 +17,10 @@ body { min-height: 100dvh; }
   display: grid; grid-template-rows: auto 1fr auto; gap: 2rem; min-height: 100dvh; max-width: 36rem; margin: auto;
   padding: max(1rem, env(safe-area-inset-top)) 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
 }
+/* Inside the app, pages go on behind the clock and behind Android's own buttons. Words fade out before they get there. */
+body::before, body::after { content: ""; position: fixed; inset-inline: 0; z-index: 1; pointer-events: none; }
+body::before { top: 0; height: env(safe-area-inset-top); background: linear-gradient(var(--night) 60%, transparent); }
+body::after { bottom: 0; height: env(safe-area-inset-bottom); background: linear-gradient(transparent, var(--night) 40%); }
 main, main section, main article, form { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
 main, main article, form { gap: 2.5rem; }
 
@@ -85,6 +89,9 @@ input:not([type="checkbox"], [type="file"]), select {
 }
 .picker.chosen { border-style: solid; color: inherit; }
 .picker span { color: var(--dim); font-size: 1rem; text-decoration: underline; }
+.taken { display: grid; gap: 0.5rem; padding: 1rem 1.25rem; border: 2px solid var(--lamp); border-radius: 1.25rem; }
+.taken span { color: var(--dim); font-size: 1rem; }
+.taken img { width: 100%; max-height: 12rem; border-radius: 0.75rem; object-fit: cover; }
 /* Stretched over its label and invisible, instead of hidden: the browser can still point at it when it is missing. */
 .picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .picker:focus-within { outline: 3px solid var(--lamp); outline-offset: 3px; }

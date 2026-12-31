@@ -1,0 +1,6 @@
+include ':app'
+
+apply from: 'capacitor.settings.gradle'
+
+// Its real folder, and not npm's link to it: Android's build tools get lost when a file has two paths.
+project(':dentro-capture').projectDir = new File(settingsDir, '../../../plugins/capture/android')

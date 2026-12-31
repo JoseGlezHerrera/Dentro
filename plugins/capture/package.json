@@ -1,0 +1,11 @@
+{
+  "name": "dentro-capture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Records a place with the phone's camera, telling the person live what would make it come out badly.",
+  "license": "UNLICENSED",
+  "exports": "./src/index.ts",
+  "capacitor": { "android": { "src": "android" } },
+  "peerDependencies": { "@capacitor/core": "^9.2.1" }
+}

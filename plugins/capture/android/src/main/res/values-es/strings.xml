@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_ready">Pónganse en una esquina, con el móvil en vertical</string>
+    <string name="capture_ready_how">Van a dar la vuelta al sitio caminando despacio y de lado. Empieza al pulsar.</string>
+    <string name="capture_opening">Abriendo la cámara…</string>
+    <string name="capture_no_camera">No se ha podido abrir la cámara. Cierren otras aplicaciones que la estén usando y vuelvan a intentarlo.</string>
+    <string name="capture_no_room">No queda sitio en este móvil para grabar. Liberen 1 GB y vuelvan a intentarlo.</string>
+
+    <string name="capture_dark">Hay poca luz: enciendan las luces</string>
+    <string name="capture_slower">Más despacio</string>
+    <string name="capture_upright">Pongan el móvil en vertical</string>
+    <string name="capture_bare">Aléjense: aquí solo se ve pared</string>
+    <string name="capture_raise">Levanten un poco el móvil</string>
+    <string name="capture_lower">Bajen un poco el móvil</string>
+    <string name="capture_left">← Falta este lado</string>
+    <string name="capture_right">Falta este lado →</string>
+    <string name="capture_ahead">Caminen de lado, mirando al frente</string>
+    <string name="capture_down">Otra vuelta, mirando un poco hacia abajo</string>
+    <string name="capture_up">Y otra más, mirando un poco hacia arriba</string>
+    <string name="capture_done">Ya está todo. Pulsen para terminar</string>
+    <string name="capture_ending">Vayan terminando: queda poco tiempo</string>
+    <string name="capture_lap">Vuelta %1$d de 3</string>
+
+    <string name="capture_record">Empezar a grabar</string>
+    <string name="capture_stop">Terminar</string>
+    <string name="capture_leave">Salir</string>
+
+    <string name="capture_too_soon">Aún falta una parte por ver. Si siguen un poco más, quedará mejor.</string>
+    <string name="capture_go_on">Seguir grabando</string>
+    <string name="capture_finish_anyway">Terminar así</string>
+    <string name="capture_too_short">Es demasiado corto: hacen falta al menos 10 segundos.</string>
+    <string name="capture_throw_away">Descartarlo</string>
+</resources>

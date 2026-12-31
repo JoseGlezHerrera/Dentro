@@ -28,7 +28,10 @@ for _ in $(seq 300); do
 done
 
 wait "$video"
-if node e2e/journey.ts "$address" "$work/room.mp4" "${SCREENSHOTS:-$work/screenshots}"; then exit 0; fi
+if node e2e/journey.ts "$address" "$work/room.mp4" "${SCREENSHOTS:-$work/screenshots}"; then
+  # A second try can hide what went wrong in the first one.
+  grep -qE ' failed: (internal|[0-9])' "$work/server.log" || exit 0
+fi
 echo "--- server and worker"
 tail -n 40 "$work/server.log" | cut -c1-300
 exit 1

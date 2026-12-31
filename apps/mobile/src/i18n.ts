@@ -14,6 +14,9 @@ export interface Facts {
 type Explain = (facts: Facts) => string;
 
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+/** The three longest, in the order they happened. Nobody takes in a longer list. */
+const worst = (gaps: [number, number][] = []): [number, number][] =>
+  [...gaps].sort(([a, b], [c, d]) => d - c - (b - a)).slice(0, 3).sort(([a], [b]) => a - b);
 const megabytes = (bytes: number): string => String(Math.round(bytes / 1e6));
 
 const es = {
@@ -51,7 +54,7 @@ const es = {
     tipList: [
       "De día, con todas las luces encendidas y sin nadie en medio.",
       "Caminen despacio y de lado, con el móvil en vertical. Girar parados en el sitio no sirve.",
-      "Den dos vueltas: una mirando al frente y otra un poco hacia abajo.",
+      "Den tres vueltas: una mirando al frente, otra un poco hacia abajo y otra un poco hacia arriba.",
       "Entre uno y tres minutos, en una sola toma y sin zoom.",
       "Eviten espejos, cristaleras y agua: salen rotos.",
     ],
@@ -65,6 +68,38 @@ const es = {
     agree: "Lo entendemos, y tenemos permiso para grabar este sitio",
     send: "Subir el vídeo",
     starting: "Preparando la subida…",
+  },
+
+  /** What only the Android app says. */
+  app: {
+    record: "Grabar el sitio",
+    again: "Grabarlo otra vez",
+    another: "Grabar otro",
+    pick: "Usar un vídeo que ya tengan",
+    copying: "Preparando el vídeo…",
+    taken: (seconds: number, bytes: number) => `Vídeo de ${clock(seconds)}, ${megabytes(bytes)} MB`,
+    unsent: "Este vídeo sigue en el móvil. Pueden subirlo o grabar otro.",
+    goes: "Cuando el sitio esté listo, la aplicación borrará este vídeo. Si quieren conservarlo, guarden una copia.",
+    save: "Guardar una copia en la galería",
+    saved: "Copia guardada en la galería",
+    discard: "Borrar este vídeo",
+    discardSure: "Se borrará de la aplicación y no se podrá recuperar.",
+    discardYes: "Borrarlo",
+    left: "Borrado. La aplicación todavía guarda un vídeo en este móvil. Si es el de este sitio y no lo quieren, bórrenlo también.",
+    see: "Ver el vídeo",
+    doubts: {
+      fast: "Parte del vídeo se grabó muy deprisa y puede salir borrosa. Si pueden, repítanlo más despacio.",
+      dark: "Había muy poca luz. Si pueden, repítanlo de día o con todas las luces encendidas.",
+      bare: "Durante buena parte del vídeo solo se ve pared. Si pueden, repítanlo desde más lejos.",
+    },
+    mobileData: (bytes: number) => `Están usando los datos del móvil, y el vídeo ocupa ${megabytes(bytes)} MB.`,
+    now: "Subirlo ahora",
+    later: "Esperar a tener wifi",
+    waiting: "Se subirá en cuanto haya wifi",
+    leave: "Pueden salir de la aplicación: sigue sola, y avisa cuando el sitio esté listo.",
+    patience: "Suele tardar un cuarto de hora. Pueden salir: este móvil avisará cuando esté listo.",
+    keep: "Este móvil recuerda su sitio. Para abrirlo desde otro, o por si pierden este, copien la llave y guárdenla bien.",
+    elsewhere: "El vídeo de este sitio no está en este móvil. Sigan desde donde empezaron a subirlo, o borren este sitio y graben otro.",
   },
 
   place: {
@@ -85,7 +120,7 @@ const es = {
       train: "Reconstruyendo el espacio",
       publish: "Preparándolo para el móvil",
     } as Record<string, string>,
-    patience: "Suele tardar un cuarto de hora. Pueden cerrar esta página y volver más tarde.",
+    patience: "Suele tardar un cuarto de hora. Pueden cerrar esto y volver más tarde.",
     keep: "La dirección de esta página es la única llave de su sitio. Guárdenla.",
     copyKey: "Copiar la llave",
     copied: "Copiado",
@@ -122,6 +157,7 @@ const es = {
     parts: [
       ["Qué se guarda", "El nombre que le ponen al sitio, la escena en 3D y los enlaces que crean. No hay cuentas, y no se piden ni el nombre ni el correo."],
       ["Qué pasa con el vídeo", "Viaja cifrado a un almacén en la nube y de ahí al ordenador personal de quien hace Dentro, que lo procesa en su casa, en un entorno aislado y sin internet. Al terminar se borra de los dos sitios, haya salido bien o mal. La ubicación y los demás datos ocultos del vídeo no pasan a la escena."],
+      ["Qué hace la aplicación de Android", "Solo pide permiso para la cámara y, si quieren, para avisarles. No graba sonido ni usa la ubicación. Lo que graban se queda en una carpeta que solo ella puede leer, y se borra del móvil en cuanto el sitio está listo."],
       ["Quién puede entrar", "Nadie, hasta que crean un enlace. Cada enlace lleva una clave imposible de adivinar, no aparece en los buscadores y pueden cerrarlo en cualquier momento. Quien ya esté dentro puede seguir unos minutos."],
       ["Cómo se borra", "Con el botón «Borrar este sitio». Desaparecen la escena, sus enlaces y todos los archivos. Las subidas que se abandonan se borran solas, un día después o la próxima vez que se encienda ese ordenador."],
       ["Qué no hay", "Ni publicidad, ni cookies, ni estadísticas. Este navegador recuerda sus sitios para enseñárselos al volver; si borran sus datos, solo les quedará la dirección que hayan guardado."],
@@ -143,11 +179,15 @@ const es = {
     too_few_frames: () => "Casi todo el vídeo sale movido. Graben más despacio y con más luz.",
     too_slow: () => "El vídeo tardaba demasiado en procesarse. Prueben con uno más corto.",
     lost: (f) => {
-      const where = (f.gaps ?? []).map(([a, b]) => `de ${clock(a)} a ${clock(b)}`).join(", ");
+      const where = worst(f.gaps).map(([a, b]) => (clock(a) === clock(b) ? `en ${clock(a)}` : `de ${clock(a)} a ${clock(b)}`)).join(", ");
       const share = f.placed && f.total ? `Solo se reconoció el ${Math.round((100 * f.placed) / f.total)} % del recorrido. ` : "";
-      return `${share}${where ? `Se perdió ${where}. ` : ""}Graben más despacio, con más luz y sin girar parados en el sitio.`;
+      return `${share}${where ? `Donde más se perdió fue ${where}. ` : ""}Graben más despacio, con más luz y sin girar parados en el sitio.`;
     },
+    still: () => "El vídeo se grabó sin moverse del sitio, y así no hay forma de saber a qué distancia está cada cosa. Den la vuelta caminando de lado, como si rodearan una mesa grande.",
     upload_lost: () => "Esa subida ya no se puede continuar. Empiecen de nuevo.",
+    no_camera: () => "Sin permiso para usar la cámara no se puede grabar. Pueden darlo en los ajustes del móvil: Aplicaciones, Dentro, Permisos.",
+    not_saved: () => "No se ha podido guardar la copia en la galería de este móvil.",
+    no_space: () => "No queda sitio en el móvil para preparar el vídeo. Liberen espacio y vuelvan a intentarlo.",
     invalid: () => "Falta algo o está mal escrito. Revisen el formulario.",
   } as Record<string, Explain>,
   weak: "Ha salido, pero podría quedar mejor.",
@@ -188,7 +228,7 @@ const en: typeof es = {
     tipList: [
       "By day, with every light on and nobody in the way.",
       "Walk slowly and sideways, holding the phone upright. Turning on the spot does not work.",
-      "Go round twice: once looking ahead and once slightly down.",
+      "Go round three times: once looking ahead, once slightly down and once slightly up.",
       "One to three minutes, in a single take and without zoom.",
       "Avoid mirrors, glass walls and water: they come out broken.",
     ],
@@ -202,6 +242,37 @@ const en: typeof es = {
     agree: "We understand, and we have permission to record this place",
     send: "Send the video",
     starting: "Getting ready…",
+  },
+
+  app: {
+    record: "Record the place",
+    again: "Record it again",
+    another: "Record another",
+    pick: "Use a video you already have",
+    copying: "Getting the video ready…",
+    taken: (seconds, bytes) => `Video of ${clock(seconds)}, ${megabytes(bytes)} MB`,
+    unsent: "This video is still on the phone. You can send it, or record another.",
+    goes: "When the place is ready, the app will delete this video. If you want to keep it, save a copy.",
+    save: "Keep a copy in the gallery",
+    saved: "There is a copy in the gallery",
+    discard: "Delete this video",
+    discardSure: "It will be deleted from the app, and there is no getting it back.",
+    discardYes: "Delete it",
+    left: "Deleted. The app still keeps a video on this phone. If it is the one of this place and you do not want it, delete it too.",
+    see: "See the video",
+    doubts: {
+      fast: "Part of the video was recorded in a hurry and may come out blurred. If you can, do it again more slowly.",
+      dark: "There was very little light. If you can, do it again by day or with every light on.",
+      bare: "For a good part of the video only wall can be seen. If you can, do it again from further away.",
+    },
+    mobileData: (bytes) => `You are using mobile data, and the video takes ${megabytes(bytes)} MB.`,
+    now: "Send it now",
+    later: "Wait for wifi",
+    waiting: "It will be sent as soon as there is wifi",
+    leave: "You can leave the app: it goes on by itself, and tells you when the place is ready.",
+    patience: "It usually takes a quarter of an hour. You can leave: this phone will tell you when it is ready.",
+    keep: "This phone remembers your place. To open it from another one, or in case you lose this one, copy the key and keep it safe.",
+    elsewhere: "The video of this place is not on this phone. Go on from where you started to send it, or delete this place and record another.",
   },
 
   place: {
@@ -222,7 +293,7 @@ const en: typeof es = {
       train: "Rebuilding the space",
       publish: "Getting it ready for phones",
     },
-    patience: "It usually takes a quarter of an hour. You can close this page and come back later.",
+    patience: "It usually takes a quarter of an hour. You can close this and come back later.",
     keep: "The address of this page is the only key to your place. Keep it.",
     copyKey: "Copy the key",
     copied: "Copied",
@@ -259,6 +330,7 @@ const en: typeof es = {
     parts: [
       ["What is kept", "The name you give the place, the 3D scene and the links you create. There are no accounts, and nobody asks for your name or email."],
       ["What happens to the video", "It travels encrypted to cloud storage and from there to the personal computer of the person who makes Dentro, which processes it at their home, isolated and with no internet. When it finishes it is deleted from both, whether it went well or not. The location and other hidden data in the video never reach the scene."],
+      ["What the Android app does", "It only asks for the camera and, if you want, to notify you. It records no sound and does not use your location. What you record stays in a folder only the app can read, and is deleted from the phone as soon as the place is ready."],
       ["Who can come in", "Nobody, until you create a link. Each link carries a key that cannot be guessed, does not show up in search engines, and can be closed at any time. Whoever is already inside can stay for a few minutes."],
       ["How to delete", "With the “Delete this place” button. The scene, its links and every file go away. Abandoned uploads are deleted on their own, a day later or the next time that computer is on."],
       ["What there is not", "No advertising, no cookies, no statistics. This browser remembers your places to show them when you return; if you clear its data, all you will have left is the address you kept."],
@@ -280,11 +352,15 @@ const en: typeof es = {
     too_few_frames: () => "Almost all of the video is blurred. Record more slowly and with more light.",
     too_slow: () => "The video was taking too long to process. Try a shorter one.",
     lost: (f) => {
-      const where = (f.gaps ?? []).map(([a, b]) => `from ${clock(a)} to ${clock(b)}`).join(", ");
+      const where = worst(f.gaps).map(([a, b]) => (clock(a) === clock(b) ? `at ${clock(a)}` : `from ${clock(a)} to ${clock(b)}`)).join(", ");
       const share = f.placed && f.total ? `Only ${Math.round((100 * f.placed) / f.total)} % of the walk was recognised. ` : "";
-      return `${share}${where ? `It got lost ${where}. ` : ""}Record more slowly, with more light and without turning on the spot.`;
+      return `${share}${where ? `It got lost the most ${where}. ` : ""}Record more slowly, with more light and without turning on the spot.`;
     },
+    still: () => "The video was recorded without moving from the spot, and that way there is no telling how far away anything is. Walk round the place sideways, as if you were going round a large table.",
     upload_lost: () => "That upload cannot go on. Start again.",
+    no_camera: () => "Without permission for the camera there is no way to record. You can give it in the phone's settings: Apps, Dentro, Permissions.",
+    not_saved: () => "The copy could not be kept in this phone's gallery.",
+    no_space: () => "There is no room on the phone to get the video ready. Free up some space and try again.",
     invalid: () => "Something is missing or misspelt. Check the form.",
   },
   weak: "It worked, but it could look better.",

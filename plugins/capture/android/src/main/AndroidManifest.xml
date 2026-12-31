@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only the camera. There is no microphone and no location: a recording has neither sound nor coordinates. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" />
+
+    <application>
+        <activity
+            android:name=".CaptureActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection|density"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Capture" />
+    </application>
+</manifest>

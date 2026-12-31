@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The keys of the places have to survive a change of phone: without them, nobody can share or delete those places. They
+    go straight to the new phone, and to the cloud only when it cannot read them. Recordings never leave this way.
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <exclude domain="file" path="recordings/" />
+        <exclude domain="file" path="sending/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="recordings/" />
+        <exclude domain="file" path="sending/" />
+    </device-transfer>
+</data-extraction-rules>

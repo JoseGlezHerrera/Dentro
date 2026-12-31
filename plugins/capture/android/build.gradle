@@ -1,0 +1,31 @@
+apply plugin: 'com.android.library'
+
+def camerax = '1.7.0'
+
+android {
+    namespace = "io.github.joseglezherrera.dentro.capture"
+    // The app's resources replace those of its plugins when they have the same name.
+    resourcePrefix = "capture_"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdk = rootProject.ext.minSdkVersion
+    }
+    buildFeatures {
+        viewBinding = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation "androidx.appcompat:appcompat:${rootProject.ext.androidxAppCompatVersion}"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-video:$camerax"
+    implementation "androidx.camera:camera-view:$camerax"
+    testImplementation "junit:junit:${rootProject.ext.junitVersion}"
+    testImplementation "org.json:json:20250517"
+}

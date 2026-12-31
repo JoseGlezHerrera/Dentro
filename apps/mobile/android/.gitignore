@@ -1,0 +1,12 @@
+# Built here
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+local.properties
+capacitor-cordova-android-plugins/
+
+# Copied by `cap sync` from the pages and from capacitor.config.ts
+app/src/main/assets/
+app/src/main/res/xml/config.xml

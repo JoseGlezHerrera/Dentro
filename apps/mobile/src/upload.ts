@@ -2,6 +2,17 @@
 import { reactive } from "vue";
 
 import { ApiError, ask, type PlaceState, type Plan } from "./api.ts";
+import { phone } from "./phone.ts";
+
+/** A video on its way, whether this page sends it or the Android app does. */
+export interface Sending {
+  readonly progress: { sent: number; total: number; stuck: boolean; wifi?: boolean };
+  /** What the place looks like once everything has arrived. */
+  readonly done: Promise<PlaceState>;
+  stop(): void;
+  /** Not to wait for a wifi any longer. Only the app waits for one. */
+  hurry?(): void;
+}
 
 const TOGETHER = 3;
 const WAITS = [1000, 2000, 4000, 8000, 15_000];
@@ -30,9 +41,8 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 const pause = (ms: number): Promise<void> =>
   Promise.race([sleep(ms), new Promise<void>((resolve) => addEventListener("online", () => resolve(), { once: true }))]);
 
-export class Upload {
+export class Upload implements Sending {
   readonly progress = reactive({ sent: 0, total: 0, stuck: false });
-  /** What the place looks like once everything has arrived. */
   done!: Promise<PlaceState>;
   private readonly stopping = new AbortController();
   private readonly stopped = new Promise<void>((resolve) => this.stopping.signal.addEventListener("abort", () => resolve()));
@@ -135,10 +145,10 @@ export class Upload {
   }
 }
 
-/** Uploads going on in this tab, by the key of their place. They survive moving between pages. */
+/** Uploads going on in this tab, by the key of their place. They survive moving between pages. The app has its own. */
 const active = new Map<string, Upload>();
 
-export const uploadOf = (key: string): Upload | undefined => active.get(key);
+export const uploadOf = (key: string): Sending | undefined => (phone ? phone.sendingOf(key) : active.get(key));
 
 export function startUpload(file: File, key: string, plan?: Plan): Upload {
   const upload = new Upload(file, key);

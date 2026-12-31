@@ -2,9 +2,11 @@
   "name": "dentro-app",
   "private": true,
   "type": "module",
-  "description": "Send a video, follow it and share the place. Runs in the browser; the Android app will wrap it.",
+  "description": "Record a place, send it, follow it and share it. Runs in the browser and, wrapped by Capacitor, as an Android app.",
   "license": "UNLICENSED",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "check": "vue-tsc --noEmit",
     "test": "vitest run",
@@ -12,10 +14,14 @@
     "build": "vue-tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "dentro-capture": "file:../../plugins/capture",
     "vue": "3.5.48",
     "vue-router": "5.7.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.1",
     "@types/node": "26.2.0",
     "@vitejs/plugin-vue": "6.1.2",
     "@vue/test-utils": "2.6.0",

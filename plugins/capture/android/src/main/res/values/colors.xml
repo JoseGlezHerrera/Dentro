@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="capture_night">#15110E</color>
+    <color name="capture_wood">#2A211B</color>
+    <color name="capture_veil">#B315110E</color>
+    <color name="capture_paper">#F6EFE6</color>
+    <color name="capture_dim">#C9BDAE</color>
+    <color name="capture_lamp">#F0B56A</color>
+    <color name="capture_ember">#FF9D85</color>
+    <color name="capture_unseen">#40F6EFE6</color>
+</resources>

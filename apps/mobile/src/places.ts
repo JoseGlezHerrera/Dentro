@@ -2,6 +2,7 @@
 import { reactive } from "vue";
 
 import { keep, recall } from "./memory.ts";
+import { site } from "./phone.ts";
 
 export interface Known {
   key: string;
@@ -40,5 +41,5 @@ export function forget(key: string): void {
 export const isKey = (text: string): boolean => KEY.test(text);
 
 /** Where the owner of a place goes. The key travels after the #, which browsers never send anywhere. */
-export const homeOf = (key: string): string => `${location.origin}/sitio#${key}`;
-export const doorOf = (token: string): string => `${location.origin}/e/#${token}`;
+export const homeOf = (key: string): string => `${site()}/sitio#${key}`;
+export const doorOf = (token: string): string => `${site()}/e/#${token}`;

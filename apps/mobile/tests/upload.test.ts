@@ -114,6 +114,14 @@ test("waits for the network and for a server that is down, more each time", asyn
   expect(waits).toEqual([1000, 2000, 4000]);
 });
 
+test("only the API can say no: whoever asks too much is told by the wall in front of it, and waits", async () => {
+  const server = new Server();
+  server.api = [Response.json({ error: { code: "429", message: "Too Many Requests" } }, { status: 429 })];
+  const { waits, run } = start(server);
+  expect(await run).toEqual({ status: "queued" });
+  expect(waits).toEqual([1000]);
+});
+
 test("stops when the API says no, and when it is told to", async () => {
   const server = new Server();
   server.api = [problem(410, "upload_lost")];
