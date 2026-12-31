@@ -82,6 +82,11 @@ def label(splats: int) -> str:
     return f"{splats / 1e6:g}m" if splats >= 1_000_000 else f"{splats // 1000}k"
 
 
+def versions(sizes: tuple[int, ...], total: int) -> list[int]:
+    """How many splats each version gets. Those that would share a name are one: 250,000 out of 250,400 saves nothing."""
+    return [*{label(size): size for size in sorted(min(size, total) for size in sizes)}.values()]
+
+
 def publish(
     ply: Path, cameras: Path, out: Path, log: Path, facts: dict, *,
     name: str, title: str, sizes: tuple[int, ...], formats: tuple[str, ...], floaters: bool,
@@ -103,7 +108,7 @@ def publish(
     total = count_splats(clean)
 
     variants = []
-    for size in sorted({min(size, total) for size in sizes}):
+    for size in versions(sizes, total):
         source = clean
         if size < total:
             source = work / f"{size}.ply"

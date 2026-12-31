@@ -13,6 +13,12 @@ import numpy as np
 import pycolmap
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
+# Threads that look for points. Each takes 0.6 GB with pictures of 1920 pixels: twenty would take 12 GB of a computer that
+# somebody is using, to save a quarter of a minute.
+EXTRACTORS = 8
+# A frame has to see this many of the points that others see. The incremental mapper asks for 30, and the global one for
+# none: the frames that ended up metres or kilometres away saw 5 at most. See docs/measurements/phase-2.md.
+LEAST_POINTS = 15
 
 
 def parse_args() -> argparse.Namespace:
@@ -40,7 +46,7 @@ def extract(database: Path, args: argparse.Namespace) -> None:
     reader.default_focal_length_factor = args.focal_factor
     options = pycolmap.FeatureExtractionOptions()
     options.use_gpu = False
-    options.num_threads = args.threads
+    options.num_threads = min(args.threads, EXTRACTORS)
     options.max_image_size = args.max_image_size
     pycolmap.extract_features(
         database,
@@ -68,6 +74,38 @@ def match(database: Path, names: list[str], args: argparse.Namespace) -> int:
     return len(pairs)
 
 
+def shift(database: Path) -> float | None:
+    """What the pictures say about whether the phone went anywhere, before any position is known."""
+    rng = np.random.default_rng(1)
+    pairs, a, b = [], [], []
+    with pycolmap.Database.open(database) as found:
+        camera = found.read_all_cameras()[0]
+        side = max(camera.width, camera.height)
+        middle = np.array([camera.width, camera.height]) / 2
+        where = {i.image_id: (found.read_keypoints(i.image_id)[:, :2] - middle) / side for i in found.read_all_images()}
+        for pair, both in zip(*found.read_two_view_geometries(), strict=True):
+            count = len(both.inlier_matches)
+            if count < 30:
+                continue
+            i, j = pycolmap.pair_id_to_image_pair(pair)
+            some = both.inlier_matches[rng.choice(count, 100, replace=count < 100)]  # as many for all: they go together
+            pairs.append((i, j))
+            a.append(where[i][some[:, 0]])
+            b.append(where[j][some[:, 1]])
+    return geometry.shift(np.array(pairs), np.array(a), np.array(b), camera.mean_focal_length() / side)
+
+
+def drop_strays(model) -> int:
+    """Takes out the frames that nothing ties to the rest, whose position is made up. Says how many."""
+    dropped = 0
+    # Without one of them, another may be left with too little.
+    while strays := [i for i in map(model.image, model.reg_image_ids()) if i.num_points3D < LEAST_POINTS]:
+        for stray in strays:
+            model.deregister_frame(stray.frame_id)
+        dropped += len(strays)
+    return dropped
+
+
 def run_mapper(kind: str, database: Path, args: argparse.Namespace):
     """Return the largest model this mapper found, and how it went."""
     out = args.out / kind
@@ -85,6 +123,9 @@ def run_mapper(kind: str, database: Path, args: argparse.Namespace):
     if not models:
         return None, result | {"registered": 0}
     best = max(models.values(), key=lambda m: m.num_reg_images())
+    result["strays"] = drop_strays(best)
+    if not best.num_reg_images():
+        return None, result | {"registered": 0}
     result |= {
         "registered": best.num_reg_images(),
         "points": best.num_points3D(),
@@ -168,6 +209,8 @@ def main() -> int:
     log("matching images")
     report["pairs"] = match(database, names, args)
     report["match_seconds"] = round(time.monotonic() - started, 2)
+    report["shift"] = moved = shift(database)
+    log("nothing to tell from" if moved is None else f"besides turning, things move {moved:.1f} thousandths of the picture")
 
     # The global mapper refines intrinsics, so it goes last to leave the others' input alone.
     kinds = ["incremental", "global"] if args.mapper == "both" else [args.mapper]

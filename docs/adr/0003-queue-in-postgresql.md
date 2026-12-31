@@ -14,9 +14,11 @@ has to come and ask. Jobs take a quarter of an hour, there will be a handful a d
 - **A job is lent, not given.** Each loan has a random id and lasts 120 s. The worker renews it every 20 s, and says how
   far it is. If the worker dies, the loan runs out and the job goes back to the queue. An answer that carries an old
   loan is refused, so two workers cannot finish the same job.
-- **Giving a job back is free.** When a game starts or somebody runs `dentro pause`, the worker returns the job, and it
-  does not count as a try. Failures of ours count, up to three. A bad recording fails at once, because trying again
-  would give the same result.
+- **Giving a job back is free.** When a game starts, memory runs short or somebody runs `dentro pause`, the worker
+  returns the job, and it does not count as a try. Failures of ours count, up to three. A bad recording fails at once,
+  because trying again would give the same result.
+- **The computer belongs to whoever is sitting at it.** The worker only starts with 8 GB of memory free, and leaves if
+  1.5 are left. If memory runs out all the same, Linux closes the containers of the worker first.
 - **Work resumes where it was.** Each step writes to a folder of its own and is renamed when it ends. The next try finds
   the finished steps. The folder goes when the job ends, or when the owner deletes the place.
 

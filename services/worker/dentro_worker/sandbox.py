@@ -82,6 +82,7 @@ def command(
         "--network=none", "--read-only", "--cap-drop=all", "--security-opt=no-new-privileges",
         f"--memory={limits.memory}", f"--memory-swap={limits.memory}", f"--cpus={limits.cpus}",
         "--pids-limit=1024", f"--timeout={limits.seconds}", "--tmpfs=/tmp:rw,size=1g",
+        "--oom-score-adj=1000",  # if the computer runs out of memory, this goes first, and not what its owner has open
     ]  # fmt: skip
     options += [f"--volume={source}:{target}:{mode},z" for source, target, mode in mounts]
     options += [f"--env={key}={value}" for key, value in (env or {}).items()]

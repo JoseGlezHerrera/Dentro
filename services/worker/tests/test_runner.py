@@ -59,6 +59,7 @@ class Computer(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         for name in ("JOBS", "STATUS", "PAUSED", "LOCK"):
             self.patch(runner, name, Path(folder.name) / name.lower())
+        self.patch(runner, "free_memory", lambda: 16.0)
         self.addCleanup(STOP.clear)
         self.folder = runner.JOBS / JOB["place"]
 
@@ -172,6 +173,21 @@ class JobTest(Computer):
         self.patch(gpu, "game", lambda: "Wow.exe")
         self.assertEqual(runner.needed_elsewhere(), "Wow.exe is using the graphics card")
 
+    def test_it_leaves_before_the_computer_runs_out_of_memory(self):
+        self.patch(gpu, "game", lambda: None)
+        self.patch(gpu, "read_vram", lambda: (1_000, 16_000))
+        self.pipeline(self.frames, self.wait)
+        self.assertIsNone(runner.no_room())
+        self.patch(runner, "free_memory", lambda: 6.0)
+        self.assertEqual(runner.no_room(), "the computer is short of memory")
+        self.assertIsNone(runner.needed_elsewhere())  # not enough to start, and no reason to stop: it is us who took it
+        self.patch(runner, "free_memory", lambda: 1.2)
+        api = FakeApi()
+        ended = self.do(api, busy=runner.needed_elsewhere)
+        self.assertEqual(ended, "handed back: the computer is running out of memory")
+        self.assertEqual(api.actions()[-1], "release")
+        self.assertTrue((self.folder / "frames" / "00000.jpg").exists())
+
     def test_not_knowing_who_uses_the_card_does_not_lose_the_job(self):
         def broken():
             raise OSError("the driver is restarting")
@@ -180,6 +196,19 @@ class JobTest(Computer):
         api = FakeApi(outputs={"250k.sog": "https://files/250k.sog"})
         self.assertEqual(self.do(api, busy=broken), "done")
         self.assertIn("beat", api.actions())
+
+    def test_a_result_that_makes_no_sense_is_worked_out_again(self):
+        self.pipeline(self.frames)
+        api = FakeApi(outputs={"250k.sog": "https://files/250k.sog"}, done=Refused(422, "invalid", "scene.frames.3.p.0"))
+        self.assertEqual(self.do(api), "failed: 422 invalid scene.frames.3.p.0")
+        self.assertEqual(api.asked[-1], ("failed", {"lease": JOB["lease"], "problem": {"code": "internal"}, "retry": True}))
+        self.assertFalse(self.folder.exists())
+
+    def test_what_is_finished_stays_when_only_a_file_is_missing(self):
+        self.pipeline(self.frames)
+        api = FakeApi(outputs={"250k.sog": "https://files/250k.sog"}, done=Refused(409, "missing_file"))
+        self.assertEqual(self.do(api), "failed: 409 missing_file")
+        self.assertTrue(self.folder.exists())
 
     def test_the_owner_deletes_it_half_way(self):
         self.pipeline(self.frames, self.wait)
@@ -282,7 +311,7 @@ class ApiTest(unittest.TestCase):
     def test_answers_are_told_apart(self):
         base, _ = self.serve(
             (200, {}, b'{"job": null}'), (204, {}, b""), (410, {}, b'{"error": "gone"}'), (503, {}, b"<html>"), (200, {}, b"<html>"),
-            (302, {"Location": "http://127.0.0.1:1/elsewhere"}, b""),
+            (302, {"Location": "http://127.0.0.1:1/elsewhere"}, b""), (422, {}, b'{"error": "invalid", "fields": ["scene.frames.3.p.0"]}'),
         )  # fmt: skip
         api = Api(base, "key")
         self.assertEqual(api.ask("/claim"), {"job": None})
@@ -294,6 +323,8 @@ class ApiTest(unittest.TestCase):
             with self.assertRaises(Unreachable):
                 api.ask("/x")
         with self.assertRaises(Refused):  # the key never follows a redirect
+            api.ask("/x")
+        with self.assertRaisesRegex(Refused, r"^422 invalid scene\.frames\.3\.p\.0$"):  # or nobody would know why
             api.ask("/x")
 
     def test_the_key_only_travels_encrypted(self):

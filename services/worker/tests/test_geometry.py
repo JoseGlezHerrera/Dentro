@@ -35,6 +35,53 @@ def room(rng, count=60):
     return rotations, centers, np.concatenate([floor, walls])
 
 
+class ShiftTest(unittest.TestCase):
+    LENS = 0.9  # what the pictures are taken with, which nobody tells
+
+    def pictures(self, rotations, centers, points):
+        """What each camera sees of the room, as a phone held upright: where in the picture, and whether it is there."""
+        rng = np.random.default_rng(5)
+        for rotation, center in zip(rotations, centers, strict=True):
+            x, y, z = ((points - center) @ rotation.T).T
+            where = self.LENS * np.column_stack([x, y]) / z[:, None] + rng.normal(0, 3e-4, (len(z), 2))
+            yield where, (z > 0.3) & (abs(where) < [9 / 32, 1 / 2]).all(axis=1)
+
+    def shift(self, rotations, centers, points, guess=0.75):
+        rng = np.random.default_rng(6)
+        seen = list(self.pictures(rotations, centers, points))
+        pairs, first, second = [], [], []
+        for i, (a, in_a) in enumerate(seen):
+            for j, (b, in_b) in enumerate(seen[i + 1 : i + 6], i + 1):
+                both = np.flatnonzero(in_a & in_b)
+                if len(both) >= 30:
+                    some = rng.choice(both, 30, replace=False)
+                    pairs.append((i, j))
+                    first.append(a[some])
+                    second.append(b[some])
+        return geometry.shift(np.array(pairs), np.array(first), np.array(second), guess)
+
+    def test_tells_walking_from_turning_on_the_spot_without_knowing_the_lens(self):
+        rng = np.random.default_rng(3)
+        rotations, centers, points = room(rng)
+        spot = np.array([0.3, 1.5, 0.2]) + rng.normal(0, 0.01, centers.shape)
+        for guess in (0.6, 0.9, 1.3):
+            self.assertGreater(self.shift(rotations, centers, points, guess), 20)
+            self.assertLess(self.shift(rotations, spot, points, guess), 4)
+
+    def test_standing_still_for_most_of_it_does_not_hide_the_turn(self):
+        # While nothing moves any lens will do, and taking the wrong one made the turn look like a walk.
+        rng = np.random.default_rng(3)
+        rotations, _, points = room(rng)
+        waits = np.concatenate([np.zeros(80, int), np.arange(12), np.full(80, 11)])
+        spot = np.array([0.3, 1.5, 0.2]) + rng.normal(0, 0.002, (len(waits), 3))
+        self.assertLess(self.shift(rotations[waits], spot, points), 4)
+
+    def test_says_nothing_when_the_pictures_share_nothing(self):
+        rotations, centers, points = room(np.random.default_rng(3))
+        self.assertIsNone(geometry.shift(np.array([]), np.array([]), np.array([]), 0.75))
+        self.assertIsNone(self.shift(rotations[:4], centers[:4], points))
+
+
 class AlignTest(unittest.TestCase):
     def test_recovers_upright_metric_room_from_arbitrary_frame(self):
         rng = np.random.default_rng(7)

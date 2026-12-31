@@ -1,4 +1,4 @@
-"""Render a walk around a textured room whose true camera path is known.
+"""Render a walk around a textured room whose true camera path is known. With `still`, somebody who only turns.
 
 Runs inside the solver image, writes raw RGB video to stdout:
     WIDTH x HEIGHT, FPS, SECONDS below. No real footage is needed to test the pipeline.
@@ -26,6 +26,13 @@ def path(count):
     centers = np.stack([1.45 * np.cos(turn), 1.5 + 0.05 * np.sin(3 * turn), 1.9 * np.sin(turn)], axis=1)
     targets = np.stack([0.4 * np.sin(2 * turn), 0.95 + 0.25 * np.sin(5 * turn), 0.3 * np.cos(turn)], axis=1)
     return centers, targets
+
+
+def turning(count):
+    """The same lap for the eye, and the phone only turns in the hand: every frame can be placed, and to no avail."""
+    turn = np.linspace(0, 2 * np.pi * 1.08, count)
+    centers = np.array([0.3, 1.5, 0.9]) + 0.08 * np.stack([np.cos(turn), 0.05 * np.sin(7 * turn), np.sin(turn)], axis=1)
+    return centers, centers + np.stack([np.cos(turn), -0.25 + 0.15 * np.sin(5 * turn), np.sin(turn)], axis=1)
 
 
 def texture(rng, size=1024):
@@ -70,7 +77,7 @@ def render(view, faces):
 if __name__ == "__main__":
     rng = np.random.default_rng(11)
     faces = np.stack([texture(rng) for _ in range(16)])
-    views = list(zip(*path(FPS * SECONDS), strict=True))
+    views = list(zip(*(turning if "still" in sys.argv else path)(FPS * SECONDS), strict=True))
     with get_context("fork").Pool(10) as pool:
         for frame in pool.imap(partial(render, faces=faces), views, chunksize=4):
             sys.stdout.buffer.write(frame.tobytes())

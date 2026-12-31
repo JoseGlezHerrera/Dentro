@@ -23,10 +23,12 @@ from .state import Scene, write_json
 ASK_EVERY = 30.0  # seconds between questions while there is no work. Each one spends from a free plan
 ASK_EVERY_HERE = 2.0  # the same, when the API is on this computer
 LOOK_EVERY = 2.0  # seconds between looks at whether somebody needs the computer
+NEEDED_MEMORY_GB = 8.0  # the most demanding step takes 5, and the rest is for whoever is using the computer
+LEAST_MEMORY_GB = 1.5  # with less than this, the system is about to close somebody's programs
 SCENE_KEYS = ("fovY", "aspect", "backdrop", "roamRadius", "frames", "variants")
 # What only a new recording can fix. Anything else is our fault, and is tried again.
 RECORDING = {
-    "hdr", "lost", "not_a_video", "too_few_frames", "too_large", "too_long", "too_short", "too_small",
+    "hdr", "lost", "not_a_video", "still", "too_few_frames", "too_large", "too_long", "too_short", "too_small",
 }  # fmt: skip
 # Finding floaters takes a graphics card. Without one, which only happens in checks, they stay.
 OPTIONS = Options(sizes=(80_000, 250_000, 1_000_000), formats=("sog",), floaters=SPLAT_GPU != "cpu")
@@ -41,12 +43,20 @@ def note(state: str, **facts: object) -> None:
     write_json(STATUS, {"state": state, "since": time.time(), **facts})
 
 
+def free_memory() -> float:
+    """GB that programs can still ask for."""
+    lines = Path("/proc/meminfo").read_text().splitlines()
+    return int(next(line for line in lines if line.startswith("MemAvailable:")).split()[1]) / (1 << 20)
+
+
 def needed_elsewhere() -> str | None:
     """Why the work has to stop, or None. A full card is no reason: while training, it is us who fill it."""
     if PAUSED.exists():
         return "paused"
     if TRAINER == "brush" and (name := gpu.game()):
         return f"{name} is using the graphics card"
+    if free_memory() < LEAST_MEMORY_GB:
+        return "the computer is running out of memory"
     return None
 
 
@@ -57,6 +67,8 @@ def no_room() -> str | None:
     vram = gpu.read_vram()
     if TRAINER == "brush" and vram and vram[1] - vram[0] < gpu.NEEDED_VRAM_MB:
         return "the graphics card is full"
+    if free_memory() < NEEDED_MEMORY_GB:
+        return "the computer is short of memory"
     return None
 
 
@@ -154,6 +166,8 @@ def do(api: Api, job: dict, busy: Callable[[], str | None] = needed_elsewhere) -
             if refused.code == "gone":
                 forget(folder)
                 return "no longer ours"
+            if refused.status == 422:
+                forget(folder)  # the result makes no sense, and the next try would only send the same one again
             loan.ask("failed", problem={"code": "internal"}, retry=True)
             return f"failed: {refused}"
         except Unreachable:

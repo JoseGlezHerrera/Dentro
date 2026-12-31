@@ -146,6 +146,14 @@ class CamerasTest(unittest.TestCase):
     def test_a_gap_at_the_end_counts(self):
         self.assertEqual(len(cameras.find_gaps(self.times, [f"{i:05d}.jpg" for i in range(80, 90)])), 1)
 
+    def test_no_two_versions_share_a_name(self):
+        sizes = (80_000, 250_000, 1_000_000)
+        self.assertEqual(publish.versions(sizes, 1_400_000), [80_000, 250_000, 1_000_000])
+        self.assertEqual(publish.versions(sizes, 600_000), [80_000, 250_000, 600_000])
+        self.assertEqual(publish.versions(sizes, 250_400), [80_000, 250_400])
+        self.assertEqual(publish.versions(sizes, 80_999), [80_999])
+        self.assertEqual(publish.versions(sizes, 4_900), [4_900])
+
     def test_labels(self):
         self.assertEqual(cameras.verdict(95, 100, []), ("good", ""))
         self.assertEqual(cameras.verdict(40, 100, [])[0], "poor")
@@ -174,11 +182,13 @@ class SandboxTest(unittest.TestCase):
             "try: open('/opt/x', 'w')\n"
             "except OSError as error: print('root', error.strerror)\n"
             "print('home', os.listdir('/home'))\n"
+            "print('first to go', open('/proc/self/oom_score_adj').read())\n"
         )
         self.assertIn("interfaces ['lo']", said)
         self.assertIn("capabilities ['0000000000000000']", said)
         self.assertIn("root Read-only file system", said)
         self.assertIn("home []", said)
+        self.assertIn("first to go 1000", said)  # when memory runs out, before anything that its owner has open
 
     def test_too_much_memory_or_time_ends_it(self):
         with self.assertRaises(StepError) as caught:

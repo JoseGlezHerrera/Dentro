@@ -21,8 +21,8 @@ class Unreachable(Exception):
 class Refused(Exception):
     """The API understood and said no. Trying again changes nothing."""
 
-    def __init__(self, status: int, code: str) -> None:
-        super().__init__(f"{status} {code}")
+    def __init__(self, status: int, code: str, *fields: str) -> None:
+        super().__init__(" ".join([str(status), code, *fields]))
         self.status, self.code = status, code
 
 
@@ -74,12 +74,13 @@ class Api:
         except urllib.error.HTTPError as error:
             with error:
                 try:
-                    code = str(json.loads(error.read(10_000))["error"])
+                    said = json.loads(error.read(10_000))
+                    code, fields = str(said["error"]), [str(field) for field in said.get("fields", [])][:5]
                 except (ValueError, KeyError, TypeError, OSError):
-                    code = "unknown"
+                    code, fields = "unknown", []
             if error.code >= 500 or error.code == 429:
                 raise Unreachable(f"{error.code} {code}") from error
-            raise Refused(error.code, code) from error
+            raise Refused(error.code, code, *fields) from error
         except (OSError, http.client.HTTPException, ValueError) as error:
             raise Unreachable(str(error)) from error
 

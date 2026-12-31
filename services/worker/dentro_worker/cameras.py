@@ -11,6 +11,9 @@ from .sandbox import Limits
 from .settings import SOLVER_IMAGE
 
 GOOD, USABLE = 0.9, 0.7
+# How much things move in the picture besides turning, in thousandths of its long side: under 2.5 for somebody who turns on
+# the spot, and over 15 for everybody who has walked so far. See docs/measurements/phase-2.md.
+LEAST_SHIFT = 5.0
 MAX_IMAGE_SIDE = 1920
 OVERLAP, KEY_EVERY = 12, 6
 # A phone's 1x lens sees about 26 mm equivalent. Photos bring their own EXIF instead.
@@ -61,6 +64,12 @@ def solve(
         on_line=lambda line: line.startswith("[solve]") and print("   ", line[8:], flush=True),
     )  # fmt: skip
     report = json.loads((out / "report.json").read_text())
+    if report["shift"] is not None and report["shift"] < LEAST_SHIFT:
+        raise StepError(
+            "It was recorded without moving from the spot, and from there nothing tells how far things are. "
+            "Record it again walking round the place.",
+            "still",
+        )
     if not report.get("chosen"):
         raise StepError(
             f"No camera could be placed. {verdict(0, report['images'], [])[1]}",

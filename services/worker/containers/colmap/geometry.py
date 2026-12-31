@@ -12,6 +12,10 @@ import numpy as np
 
 # Below this ratio the right-hand axes barely turn, so "horizontal" is not observable.
 MIN_TURN_RATIO = 0.02
+# Lenses to try, compared with the one that is supposed. The virtual phone's comes out as 1.0, and a Galaxy A35's as 1.2.
+LENSES = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.35, 1.5, 1.75, 2.0)
+# With fewer pictures than this that share anything, there is nothing to tell from.
+FEWEST = 8
 
 
 @dataclass(frozen=True)
@@ -115,3 +119,44 @@ def choose_pairs(count: int, overlap: int, key_every: int) -> list[tuple[int, in
     keys = range(0, count, key_every)
     pairs.update((i, j) for i in keys for j in keys if i < j)
     return sorted(pairs)
+
+
+def leftover(a: np.ndarray, b: np.ndarray, lens: float) -> np.ndarray:
+    """How far a typical thing is from where it should be, once the turn between two pictures is undone. One per pair.
+
+    `a` and `b` (pairs x things x 2) are where the same things are in both pictures, from the middle. Everything is in
+    long sides of the picture: `lens`, which is its focal length, and the answer too.
+    """
+    p, q = (np.concatenate([seen / lens, np.ones((*seen.shape[:2], 1))], axis=2) for seen in (a, b))
+    p, q = (rays / np.linalg.norm(rays, axis=2, keepdims=True) for rays in (p, q))
+    weights = np.ones(p.shape[:2])
+    for _ in range(6):  # the turn that suits most things, whatever the rest of them do
+        u, _, vt = np.linalg.svd(np.einsum("ntj,nt,ntk->njk", q, weights, p))
+        u[:, :, 2] *= np.sign(np.linalg.det(u @ vt))[:, None]
+        turned = np.einsum("njk,ntk->ntj", u @ vt, p)
+        off = np.linalg.norm(lens * turned[..., :2] / np.maximum(turned[..., 2:], 0.05) - b, axis=2)
+        weights = 1 / np.maximum(off, 1e-4)
+    return np.median(off, axis=1)
+
+
+def shift(pairs: np.ndarray, a: np.ndarray, b: np.ndarray, lens: float) -> float | None:
+    """How much things move in the pictures besides turning, in thousandths of the long side. None if there is no telling.
+
+    To somebody who turns on the spot everything turns at once. To somebody who walks, what is near moves more than what is
+    far, and nothing else tells how far things are. This has to be known before looking for positions: without it the
+    solver finds some all the same, and they mean nothing.
+
+    `pairs` (N x 2) says which pictures, and `a` and `b` where the same things are in each. `lens` is only a guess, because
+    phones crop the picture to steady it: what counts is whether there is any lens with which turning explains it all.
+    """
+    pictures = np.unique(pairs)
+    if len(pictures) < FEWEST:
+        return None
+
+    def unexplained(lens: float) -> float:
+        left = leftover(a, b, lens)
+        # A wrong match can spoil one pair, so a picture says what it says with three others.
+        each = [np.sort(left[(pairs == picture).any(axis=1)])[-3:][0] for picture in pictures]
+        return float(np.percentile(each, 75))
+
+    return 1000 * min(unexplained(lens * times) for times in LENSES)

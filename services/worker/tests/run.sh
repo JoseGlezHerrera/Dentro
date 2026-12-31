@@ -15,12 +15,13 @@ solver() {
     --volume="$work:/data:ro" --entrypoint=python localhost/dentro-colmap:4.2.1 "$@"
 }
 
-geometry() { solver /tests/test_geometry.py; }
+geometry() { solver /tests/test_geometry.py && solver /tests/test_solve.py; }
 pipeline() { python3 -B tests/test_pipeline.py; }
 runner() { python3 -B tests/test_runner.py; }
 viewer() { npm run --silent check --prefix "$apps/viewer" && npm run --silent test --prefix "$apps/viewer"; }
 
 walk() { tests/walk.sh "$work/room.mp4"; }
+still_walk() { tests/walk.sh "$work/still.mp4" still; }
 build() {
   DENTRO_DATA="$work/$1" ../../dentro build "$work/room.mp4" \
     --mapper "$1" --threads "$threads" --sizes 10000 1000000 --keep-floaters \
@@ -37,6 +38,10 @@ page() {
 }
 global() { build global --runs 2 && { [[ -z "${BROWSER:-}" ]] || page; }; }
 incremental() { build incremental --until cameras; }
+still() { # turning on the spot looks right on the phone, and has to be refused
+  DENTRO_DATA="$work/still" ../../dentro build "$work/still.mp4" --threads "$threads" --until cameras 2>&1 | tee "$work/still.txt"
+  grep -q "without moving from the spot" "$work/still.txt"
+}
 
 failed=0
 together() {
@@ -53,6 +58,6 @@ together() {
     fi
   done
 }
-together geometry pipeline runner viewer walk
-[[ $failed == 1 ]] || together global incremental
+together geometry pipeline runner viewer walk still_walk
+[[ $failed == 1 ]] || together global incremental still
 exit $failed
