@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import httpx2 as httpx
@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
-from dentro_api import admin
+from dentro_api import admin, places
 from dentro_api.db import get_engine
 from dentro_api.main import create_app
 from dentro_api.models import Base, Job, Place
@@ -173,6 +173,12 @@ def later(session):
         session.commit()
 
     return move
+
+
+@pytest.fixture
+def ahead(monkeypatch):
+    """Let time pass for whoever opens a link, by moving the API's clock forward."""
+    return lambda **by: monkeypatch.setattr(places, "now", lambda: datetime.now(UTC) + timedelta(**by))
 
 
 def place_id(session: Session) -> UUID:

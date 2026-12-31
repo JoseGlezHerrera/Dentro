@@ -1,19 +1,20 @@
 """A place from its first byte to its last: quota, upload, state and deletion."""
 
+import json
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from .models import Invite, Job, JobState, Link, Place, Status, Use
 from .problems import Problem
 from .queue import BELL, LIVE, fail
 from .security import Keyring
-from .settings import Settings
+from .settings import MIB, Settings
 from .storage import Storage, is_gone
 
 log = logging.getLogger("dentro")
@@ -31,6 +32,15 @@ def folder(place: UUID) -> str:
 
 def video_of(place: Place) -> str:
     return folder(place.id) + "video"
+
+
+def door_of(token: bytes) -> str:
+    """Named after the digest, so whoever reads the names of the files cannot open any."""
+    return f"doors/{token.hex()}"
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
 
 
 def ring(storage: Storage) -> None:
@@ -196,16 +206,56 @@ def show_link(keys: Keyring, link: Link) -> dict[str, Any]:
 
 
 def open_link(
-    session: Session, keys: Keyring, place: Place, lasting: timedelta | None, *, preview: bool = False
+    session: Session,
+    storage: Storage,
+    keys: Keyring,
+    place: Place,
+    lasting: timedelta | None,
+    *,
+    preview: bool = False,
 ) -> Link:
-    if place.status is not Status.READY:
+    session.refresh(place, with_for_update=True)  # or it could be deleted meanwhile, and leave a door behind
+    if place.status is not Status.READY or not place.scene:
         raise Problem(409, "not_ready")
+    if preview:
+        close_links(session, storage, Link.place_id == place.id, Link.preview.is_(True))
     name = uuid4()
     link = Link(id=name, place_id=place.id, token=keys.link(keys.link_token(name)), preview=preview)
     link.expires_at = func.now() + lasting if lasting else None
     session.add(link)
+    session.flush()
+    session.refresh(link)
+    hang_door(storage, place, link)
     session.commit()
     return link
+
+
+def hang_door(storage: Storage, place: Place, link: Link) -> None:
+    """All a visitor needs, left in the storage: they get in without waiting for the database to wake up."""
+    door = {
+        "place": str(place.id),
+        "until": link.expires_at.isoformat() if link.expires_at else None,
+        "scene": (place.scene or {}) | {"title": place.title},
+    }
+    storage.write(door_of(link.token), json.dumps(door).encode())
+
+
+def knock(storage: Storage, token: bytes) -> tuple[UUID, dict[str, Any]] | None:
+    """The place a link leads to and its scene. Nothing if it is wrong, closed or over."""
+    found = storage.read(door_of(token), most=MIB)
+    door = json.loads(found) if found else None
+    if not door or (door["until"] and datetime.fromisoformat(door["until"]) <= now()):
+        return None
+    return UUID(door["place"]), door["scene"]
+
+
+def close_links(session: Session, storage: Storage, *which: ColumnElement[bool]) -> None:
+    """Doors go before rows: if one cannot go, its link is still on the list and can be closed again."""
+    # Always in the same order, so two of these at once never wait for each other.
+    for link in session.scalars(select(Link).where(*which).order_by(Link.id).with_for_update()).all():
+        storage.delete(door_of(link.token))
+        session.delete(link)
+    session.flush()
 
 
 # Deleting
@@ -214,8 +264,8 @@ def open_link(
 def remove(session: Session, storage: Storage, place: Place) -> None:
     """First nobody can get in, then the files go, and the row that knows about them goes last."""
     session.refresh(place, with_for_update=True)
+    close_links(session, storage, Link.place_id == place.id)
     place.status, place.title, place.scene, place.problem = Status.DELETING, "", None, None
-    session.execute(delete(Link).where(Link.place_id == place.id))
     busy = session.execute(delete(Job).where(Job.place_id == place.id, Job.state.in_(LIVE)).returning(Job.id)).all()
     session.commit()
     if busy:
@@ -236,25 +286,29 @@ def sweep(session: Session, storage: Storage) -> None:
     over = Place.status.in_((Status.READY, Status.FAILED))
     for place in session.scalars(select(Place).where(over, Place.video_bytes > 0)).all():
         attempt(drop_video, session, storage, place)
-    session.execute(delete(Link).where(Link.expires_at < func.now() - DAY))
+    attempt(close_links, session, storage, Link.expires_at < func.now() - DAY)
     session.execute(delete(Use).where(Use.created_at < func.now() - 2 * DAY))
     session.commit()
     attempt(sweep_strays, session, storage)
 
 
 def sweep_strays(session: Session, storage: Storage) -> None:
-    """Files of places that no longer exist, such as one deleted while the worker was sending its scene."""
+    """Files of places and links that no longer exist, such as a scene that arrived while its place was deleted."""
     clock = session.scalar(select(func.now()))
     if clock is None:
         return
     recent = clock - timedelta(hours=2)
     known = {folder(place) for place in session.scalars(select(Place.id))}
+    doors = {door_of(token) for token in session.scalars(select(Link.token))}
 
     def is_stray(key: str, since: datetime) -> bool:
         return since < recent and key[: key.rfind("/") + 1] not in known
 
     for key, modified in storage.listing("places/"):
         if is_stray(key, modified):
+            storage.delete(key)
+    for key, modified in storage.listing("doors/"):
+        if modified < recent and key not in doors:
             storage.delete(key)
     for key, upload, started in storage.uploads("places/"):
         if is_stray(key, started):

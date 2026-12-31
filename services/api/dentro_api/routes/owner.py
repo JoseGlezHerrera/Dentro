@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from .. import places
 from ..models import Link, Place, Status
@@ -83,19 +83,18 @@ def remove(place: Mine, session: Database, storage: Files) -> None:
 
 
 @router.post("/place/preview", status_code=201)
-def preview(place: Mine, session: Database, keys: Keys) -> dict[str, Any]:
+def preview(place: Mine, session: Database, storage: Files, keys: Keys) -> dict[str, Any]:
     """A link for the owner's own eyes. Opening the scene with the key would leave it in the address bar."""
-    session.execute(delete(Link).where(Link.place_id == place.id, Link.preview))
-    return places.show_link(keys, places.open_link(session, keys, place, places.PREVIEW, preview=True))
+    return places.show_link(keys, places.open_link(session, storage, keys, place, places.PREVIEW, preview=True))
 
 
 @router.post("/place/links", status_code=201)
-def share(new: NewLink, place: Mine, session: Database, keys: Keys) -> dict[str, Any]:
+def share(new: NewLink, place: Mine, session: Database, storage: Files, keys: Keys) -> dict[str, Any]:
     lasting = timedelta(days=new.days) if new.days else None
-    return places.show_link(keys, places.open_link(session, keys, place, lasting))
+    return places.show_link(keys, places.open_link(session, storage, keys, place, lasting))
 
 
 @router.delete("/place/links/{link}", status_code=204)
-def revoke(link: UUID, place: Mine, session: Database) -> None:
-    session.execute(delete(Link).where(Link.id == link, Link.place_id == place.id))
+def revoke(link: UUID, place: Mine, session: Database, storage: Files) -> None:
+    places.close_links(session, storage, Link.id == link, Link.place_id == place.id)
     session.commit()

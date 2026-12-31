@@ -82,7 +82,8 @@ check() {
   expect "nothing is for search engines" '^x-robots-tag: noindex' --head "$DENTRO_SITE/e/"
   expect "built files are kept" '^cache-control: .*immutable' --head "$DENTRO_SITE$(grep -o '/assets/[^"]*\.js' apps/dist/index.html | head -1)"
   expect "the API turns strangers away" '"error":"no_key"' "$DENTRO_SITE/api/scene"
-  expect "the API reaches the database" '"error":"not_found"' -H "Authorization: Bearer nobody" "$DENTRO_SITE/api/scene"
+  expect "the API reaches the files" '"error":"not_found"' -H "Authorization: Bearer nobody" "$DENTRO_SITE/api/scene"
+  expect "the API reaches the database" '"error":"not_found"' -H "Authorization: Bearer nobody" "$DENTRO_SITE/api/place"
   expect "the worker's door is locked" '"error":"no_key"' -X POST -H 'Content-Type: application/json' -d '{}' "$DENTRO_SITE/api/worker/claim"
   return "$bad"
 }

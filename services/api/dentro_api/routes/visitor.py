@@ -3,31 +3,26 @@
 from typing import Any
 
 from fastapi import APIRouter
-from sqlalchemy import func, or_, select
-from sqlalchemy.orm import contains_eager
 
-from ..models import Link, Place, Status
-from ..places import folder
+from .. import places
 from ..problems import Problem
-from . import Config, Database, Files, Key, Keys
+from . import Config, Files, Key, Keys
 
 router = APIRouter()
 
 
 @router.get("/scene")
-def visit(token: Key, session: Database, storage: Files, settings: Config, keys: Keys) -> dict[str, Any]:
-    """Everything needed to walk in. A wrong, revoked or expired link all get the same answer."""
-    link = session.scalar(
-        select(Link).join(Link.place).options(contains_eager(Link.place)).where(
-            Link.token == keys.link(token), Place.status == Status.READY,
-            or_(Link.expires_at.is_(None), Link.expires_at > func.now()),
-        )
-    )  # fmt: skip
-    if not link or not link.place.scene:
+def visit(token: Key, storage: Files, settings: Config, keys: Keys) -> dict[str, Any]:
+    """Everything needed to walk in. A wrong, closed or expired link all get the same answer.
+
+    It never asks the database: that one goes to sleep when nobody uses it, and takes over a second to wake up.
+    """
+    found = places.knock(storage, keys.link(token))
+    if not found:
         raise Problem(404, "not_found")
-    place, scene = link.place, link.place.scene
+    place, scene = found
     variants = [
-        variant | {"url": storage.get_url(folder(place.id) + variant["file"], settings.view_url_seconds)}
+        variant | {"url": storage.get_url(places.folder(place) + variant["file"], settings.view_url_seconds)}
         for variant in scene["variants"]
     ]
-    return scene | {"title": place.title, "variants": variants}
+    return scene | {"variants": variants}
