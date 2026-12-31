@@ -69,9 +69,9 @@ export function firstVariant(place: Place, query: URLSearchParams): Variant {
   return best;
 }
 
-/** The most detailed one in the same format, if it adds something. */
-export function finerVariant(place: Place, shown: Variant): Variant | null {
-  const finer = place.variants.filter((v) => v.format === shown.format && v.splats > shown.splats);
+/** The most detailed one in the same format that has no more splats than this, if it adds something. */
+export function finerVariant(place: Place, shown: Variant, most = Infinity): Variant | null {
+  const finer = place.variants.filter((v) => v.format === shown.format && v.splats > shown.splats && v.splats <= most);
   return finer.toSorted((a, b) => b.splats - a.splats)[0] ?? null;
 }
 

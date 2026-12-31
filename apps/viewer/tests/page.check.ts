@@ -55,13 +55,14 @@ async function measure(scene: string, format: string): Promise<void> {
   assert.deepEqual(tab.problems, []);
 }
 
-/** A computer that keeps up starts with the light version and moves to the detailed one without stopping. */
+/** Everybody starts with the light version, and a computer that keeps up ends with the most detailed one. */
 async function sharpen(scene: string): Promise<void> {
   const tab = await phone.open(`${base}/?scene=${scene}&format=sog&dpr=1&smooth=0.1`, true);
   await tab.until("document.documentElement.dataset.ready === 'yes'");
-  assert.equal(await tab.read("document.documentElement.dataset.sharp"), undefined);
   await tab.photo("light");
-  await tab.until("document.documentElement.dataset.sharp === 'yes'", 60);
+  const { variants } = (await (await fetch(`${base}/scenes/${scene}/scene.json`)).json()) as { variants: { splats: number }[] };
+  const most = Math.max(...variants.map((variant) => variant.splats));
+  await tab.until(`document.documentElement.dataset.splats === '${most}'`, 60);
   await sleep(500);
   await tab.photo("sharp");
   assert.deepEqual(tab.problems, []);

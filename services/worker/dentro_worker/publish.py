@@ -15,6 +15,7 @@ from .settings import CACHE, GPU_DEVICE, GPU_IMAGE, SPLAT_GPU
 from .state import write_json
 
 MIN_OPACITY = 0.02
+LIGHT = 100_000  # up to these splats, a version is only for the first seconds: it goes without changing shine
 ROAM_RADIUS = 0.8  # metres a visitor may stray from the recorded walk
 NEAR = 10.0  # metres around the walk where floaters are looked for
 VERTICES = re.compile(rb"element vertex (\d+)")
@@ -110,7 +111,8 @@ def publish(
         splats = count_splats(source)
         for extension in formats:
             file = out / f"{label(size)}.{extension}"
-            transform(f"{label(size)}-{extension}", f"/out/work/{source.name}", f"/out/{file.name}")
+            plain = ["--filter-harmonics", 0] if size <= LIGHT and size < total else []
+            transform(f"{label(size)}-{extension}", f"/out/work/{source.name}", *plain, f"/out/{file.name}")
             variants.append({"file": file.name, "format": extension, "splats": splats, "bytes": file.stat().st_size})
     for file in work.iterdir():
         file.unlink()

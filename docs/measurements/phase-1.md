@@ -57,6 +57,18 @@ on the same 4G:
 
 The whole journey through it takes 58 s with the synthetic video, from the form to a deleted place: `e2e/published.sh`.
 
+## Entering with a light version
+
+The same living room on the A35, served from this computer, with the network slowed down by the browser. Two first
+visits on each. The light version has 80,000 splats without changing shine, and takes 1.0 MB.
+
+| Network | Inside, as it was | Inside, light first | The good version, light first |
+| --- | --- | --- | --- |
+| 4 Mbit/s and 100 ms, like the real one above | 9.9 s | **5.3 s** | 12.6 s |
+| 4G, 9 Mbit/s and 170 ms | 6.0 s | **3.0 s** | 7.5 s |
+
+The phone draws the light version at 60 frames per second. While the good one replaced it, the longest frame took 50 ms.
+
 ## A real video through the published site
 
 The public garden, 123 of its photographs turned into a video of 183 MB, on the RX 6900 XT. It was paused one minute

@@ -6,10 +6,11 @@ import { ClosedLink, download, finerVariant, firstVariant, fromLink, patiently, 
 const variant = (file: string, splats: number, bytes: number): Variant => {
   return { file, format: file.split(".")[1]!, splats, bytes, url: `https://files.example/${file}?signature=x` };
 };
-const light = variant("250k.sog", 250_000, 3_300_000);
+const light = variant("80k.sog", 80_000, 1_000_000);
+const good = variant("250k.sog", 250_000, 3_300_000);
 const full = variant("1m.sog", 1_000_000, 13_200_000);
 const spz = variant("250k.spz", 250_000, 5_000_000);
-const place = { title: "A kitchen", variants: [full, spz, light] } as unknown as Place;
+const place = { title: "A kitchen", variants: [full, spz, light, good] } as unknown as Place;
 const query = (text = ""): URLSearchParams => new URLSearchParams(text);
 
 const answer = (...replies: (() => Response | Promise<Response>)[]) => {
@@ -25,8 +26,10 @@ test("everybody starts with the smallest file, unless the address asks for anoth
   assert.equal(firstVariant(place, query("format=nope")), light);
 });
 
-test("the detailed version is the largest in the same format, if there is one", () => {
-  assert.equal(finerVariant(place, light), full);
+test("the next version is the largest one in the same format that the device can draw", () => {
+  assert.equal(finerVariant(place, light, 250_000), good);
+  assert.equal(finerVariant(place, good, 250_000), null);
+  assert.equal(finerVariant(place, good), full);
   assert.equal(finerVariant(place, full), null);
   assert.equal(finerVariant(place, spz), null);
 });

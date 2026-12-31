@@ -10,7 +10,8 @@ import { download, finerVariant, type Place, type Variant } from "./place.ts";
 import { Visitor } from "./visitor.ts";
 import { buildWalk } from "./walk.ts";
 
-const SMOOTH_FPS = 50; // above it there is room for more detail
+const PHONE_SPLATS = 250_000; // what a mid-range phone draws well
+const SMOOTH_FPS = 50; // above it there is room for more detail than that
 const TRIAL_SECONDS = 4;
 
 export interface Visit {
@@ -77,7 +78,8 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
   const seconds = numberFrom("measure", 0);
   const gaps: number[] = [];
   let [last, shown, shownAt] = [performance.now(), 0, 0];
-  let [counting, tried] = [false, touch || Boolean(query.get("splats"))];
+  const asked = Boolean(seconds || query.get("splats"));
+  let [drawn, settledAt, counting, tried] = [variant, 0, false, touch || asked];
 
   const finish = async (): Promise<void> => {
     renderer.setAnimationLoop(null);
@@ -100,18 +102,18 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
     if (next) location.replace(`?${next}`);
   };
 
-  /** Bring in the detailed version behind the scenes. If anything goes wrong, the light one stays. */
-  const sharpen = async (): Promise<void> => {
-    const finer = finerVariant(place, variant);
-    if (!finer || summarize(gaps).fps < numberFrom("smooth", SMOOTH_FPS)) return;
+  /** Bring in a more detailed version behind the scenes. If anything goes wrong, the one on show stays. */
+  const sharpen = async (most?: number): Promise<void> => {
+    const finer = finerVariant(place, drawn, most);
+    if (!finer) return;
     try {
       const detailed = await mesh(finer, await download(finer));
       scene.add(detailed);
       await new Promise((resolve) => setTimeout(resolve, 250)); // drawn and sorted before the other one leaves
       scene.remove(splats);
       splats.dispose();
-      splats = detailed;
-      document.documentElement.dataset["sharp"] = "yes";
+      [splats, drawn] = [detailed, finer];
+      document.documentElement.dataset["splats"] = String(finer.splats);
     } catch (error) {
       console.warn("the detailed version did not load", error);
     }
@@ -133,10 +135,12 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
       onEntered();
       connect(canvas, visitor, camera);
       if (seconds || !matchMedia("(prefers-reduced-motion: reduce)").matches) element("tour").click();
-      document.documentElement.dataset["ready"] = "yes";
+      Object.assign(document.documentElement.dataset, { ready: "yes", splats: String(drawn.splats) });
+      if (asked) settledAt = shownAt;
+      else void sharpen(PHONE_SPLATS).then(() => (settledAt = performance.now()));
     }
-    if (shown < 4 || (tried && !seconds)) return;
-    const elapsed = now - shownAt;
+    if (!settledAt || (tried && !seconds)) return;
+    const elapsed = now - settledAt;
     if (elapsed > 2000 && document.visibilityState === "visible") {
       if (counting) gaps.push(gap);
       counting = true;
@@ -145,7 +149,7 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
       if (elapsed > 2000 + seconds * 1000) void finish();
     } else if (elapsed > 2000 + TRIAL_SECONDS * 1000) {
       tried = true;
-      void sharpen();
+      if (summarize(gaps).fps >= numberFrom("smooth", SMOOTH_FPS)) void sharpen();
     }
   });
 }
