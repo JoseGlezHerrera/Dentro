@@ -2,7 +2,7 @@
 
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -10,11 +10,12 @@ from botocore.exceptions import BotoCoreError, ClientError
 from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.orm import Session
 
+from .door import door_of, folder
 from .models import Invite, Job, JobState, Link, Place, Status, Use
 from .problems import Problem
 from .queue import BELL, LIVE, fail
 from .security import Keyring
-from .settings import MIB, Settings
+from .settings import Settings
 from .storage import Storage, is_gone
 
 log = logging.getLogger("dentro")
@@ -26,21 +27,8 @@ VIDEO_ATOMS = {b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip"}  # how MP4 
 QUIET_SECONDS = 60  # a worker that is awake takes a job well before this
 
 
-def folder(place: UUID) -> str:
-    return f"places/{place}/"
-
-
 def video_of(place: Place) -> str:
     return folder(place.id) + "video"
-
-
-def door_of(token: bytes) -> str:
-    """Named after the digest, so whoever reads the names of the files cannot open any."""
-    return f"doors/{token.hex()}"
-
-
-def now() -> datetime:
-    return datetime.now(UTC)
 
 
 def ring(storage: Storage) -> None:
@@ -231,22 +219,13 @@ def open_link(
 
 
 def hang_door(storage: Storage, place: Place, link: Link) -> None:
-    """All a visitor needs, left in the storage: they get in without waiting for the database to wake up."""
+    """All a visitor needs, left in the storage for door.py: they get in while the database sleeps."""
     door = {
         "place": str(place.id),
         "until": link.expires_at.isoformat() if link.expires_at else None,
         "scene": (place.scene or {}) | {"title": place.title},
     }
     storage.write(door_of(link.token), json.dumps(door).encode())
-
-
-def knock(storage: Storage, token: bytes) -> tuple[UUID, dict[str, Any]] | None:
-    """The place a link leads to and its scene. Nothing if it is wrong, closed or over."""
-    found = storage.read(door_of(token), most=MIB)
-    door = json.loads(found) if found else None
-    if not door or (door["until"] and datetime.fromisoformat(door["until"]) <= now()):
-        return None
-    return UUID(door["place"]), door["scene"]
 
 
 def close_links(session: Session, storage: Storage, *which: ColumnElement[bool]) -> None:

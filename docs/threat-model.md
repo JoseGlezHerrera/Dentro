@@ -37,7 +37,8 @@ What Dentro protects, from whom, and what it does not solve. Reviewed on 2026-12
 
 - **The video** goes from the computer when the pictures are out, and from the storage when the job ends, well or badly.
 - **A place** goes at once: first its links, then its files, then its row. If a link cannot be closed, nothing is said
-  to be deleted. If the storage fails after that, the clean-up insists until it is done. `e2e/journey.ts` lists the storage afterwards and finds nothing.
+  to be deleted. If the storage fails after that, the clean-up insists until it is done. `e2e/journey.ts` lists the
+  storage afterwards and finds nothing.
 - **On the computer**, the folder of a place goes when its job ends. If the owner deletes it before, it goes the next
   time the worker asks.
 - **An upload nobody finished** goes after a day.

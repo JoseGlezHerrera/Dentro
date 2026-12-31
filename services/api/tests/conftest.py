@@ -11,9 +11,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
-from dentro_api import admin, places
+from dentro_api import admin, door
 from dentro_api.db import get_engine
-from dentro_api.main import create_app
 from dentro_api.models import Base, Job, Place
 from dentro_api.settings import get_settings
 from dentro_api.storage import Storage, get_storage
@@ -32,7 +31,7 @@ SCENE = {
 @pytest.fixture(scope="session")
 def app():
     get_storage().prepare(["http://localhost:8000"])
-    return create_app()
+    return door.Door()
 
 
 @pytest.fixture(autouse=True)
@@ -178,7 +177,7 @@ def later(session):
 @pytest.fixture
 def ahead(monkeypatch):
     """Let time pass for whoever opens a link, by moving the API's clock forward."""
-    return lambda **by: monkeypatch.setattr(places, "now", lambda: datetime.now(UTC) + timedelta(**by))
+    return lambda **by: monkeypatch.setattr(door, "now", lambda: datetime.now(UTC) + timedelta(**by))
 
 
 def place_id(session: Session) -> UUID:

@@ -8,6 +8,7 @@ from pydantic import Field, StringConstraints, model_validator
 from sqlalchemy import func
 
 from .. import places, queue
+from ..door import folder
 from ..models import JobState, Status
 from ..problems import Problem
 from ..security import same
@@ -157,7 +158,7 @@ def failed(job_id: UUID, body: Failure, session: Database, storage: Files, setti
 def outputs(job_id: UUID, body: Outputs, session: Database, storage: Files) -> dict[str, str]:
     """Where to send every file of the scene."""
     place = queue.held(session, job_id, body.lease).place_id
-    return {f.file: storage.put_url(places.folder(place) + f.file, f.bytes, OUTPUT_URL_SECONDS) for f in body.files}
+    return {f.file: storage.put_url(folder(place) + f.file, f.bytes, OUTPUT_URL_SECONDS) for f in body.files}
 
 
 @router.post("/jobs/{job_id}/done", status_code=204)
@@ -168,7 +169,7 @@ def done(job_id: UUID, body: Done, session: Database, storage: Files) -> None:
         return
     place = job.place
     for variant in body.scene.variants:
-        if storage.size(places.folder(place.id) + variant.file) != variant.bytes:
+        if storage.size(folder(place.id) + variant.file) != variant.bytes:
             raise Problem(409, "missing_file", file=variant.file)
     job.state, job.leased_until = JobState.DONE, None
     place.scene = body.scene.model_dump(mode="json")

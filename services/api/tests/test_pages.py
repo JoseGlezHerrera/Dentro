@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dentro_api import vercel
-from dentro_api.main import create_app
+from dentro_api.door import Door
 from dentro_api.settings import get_settings
 
 
@@ -20,7 +20,7 @@ def pages(tmp_path, monkeypatch):
         (tmp_path / name).write_text(content)
     monkeypatch.setenv("DENTRO_STATIC", str(tmp_path / "site"))
     get_settings.cache_clear()
-    yield TestClient(create_app())
+    yield TestClient(Door())
     get_settings.cache_clear()
 
 

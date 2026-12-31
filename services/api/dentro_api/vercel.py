@@ -4,7 +4,25 @@ import json
 import os
 from typing import Any
 
-from .main import FOR_EVER, page_headers
+from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+
+from . import main
+from .headers import FOR_EVER, page_headers
+from .problems import Problem
+
+
+def create_app() -> FastAPI:
+    app = main.create_app()
+
+    @app.get("/{address:path}")
+    def nowhere(address: str) -> RedirectResponse:
+        """Pages are served before asking here, so this address is none of them. The app would go home too."""
+        if address.startswith("api/") or "." in address:
+            raise Problem(404, "not_found")
+        return RedirectResponse("/")
+
+    return app
 
 
 def configuration(files: str) -> dict[str, Any]:

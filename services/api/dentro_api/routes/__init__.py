@@ -1,4 +1,4 @@
-"""The three doors: owners, visitors and the worker. Each has its own kind of key."""
+"""For owners and for the worker, each with its own kind of key. Visitors have a door of their own: door.py."""
 
 from functools import lru_cache
 from typing import Annotated

@@ -45,7 +45,7 @@ cd services/api
 "$python" -m alembic upgrade head 2>/dev/null
 "$python" -m dentro_api.admin prepare-storage "http://localhost:$port" >/dev/null
 code="$("$python" -m dentro_api.admin invite "local.sh" --places-per-day 50 --days 1)"
-"$python" -m uvicorn dentro_api.main:create_app --factory --host 127.0.0.1 --port "$port" --no-access-log --log-level warning &
+"$python" -m uvicorn dentro_api.door:Door --factory --host 127.0.0.1 --port "$port" --no-access-log --log-level warning &
 api=$!
 cd ../..
 for _ in $(seq 100); do

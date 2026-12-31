@@ -1,4 +1,4 @@
-"""The API, and the built pages when there is no CDN in front."""
+"""The API, and the built pages when there is no CDN in front. Visits do not get here: see door.py."""
 
 from pathlib import Path
 from typing import Any
@@ -12,11 +12,11 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import problems
-from .routes import owner, visitor, worker
+from .headers import FOR_EVER, page_headers
+from .routes import owner, worker
 from .settings import get_settings
 
 MOST_BODY_BYTES = 1_000_000
-FOR_EVER = "public, max-age=31536000, immutable"
 
 
 class Envelope:
@@ -75,38 +75,14 @@ class Pages(StaticFiles):
         return response
 
 
-def page_headers(files: str) -> dict[str, str]:
-    """`files` is the storage's address: the only other place the pages may talk to."""
-    policy = {
-        "default-src": "'self'",
-        "script-src": "'self' 'wasm-unsafe-eval'",
-        "worker-src": "'self' blob:",
-        "connect-src": f"'self' {files} data: blob:",
-        "img-src": "'self' data: blob:",
-        "media-src": "'self' blob:",
-        "style-src": "'self'",
-        "object-src": "'none'",
-        "base-uri": "'none'",
-        "form-action": "'none'",
-        "frame-ancestors": "'none'",
-    }
-    return {
-        "Content-Security-Policy": "; ".join(f"{name} {value}" for name, value in policy.items()),
-        "Permissions-Policy": "camera=(), geolocation=(), microphone=()",
-        "Referrer-Policy": "no-referrer",
-        "X-Content-Type-Options": "nosniff",
-        "X-Robots-Tag": "noindex, nofollow",
-    }
-
-
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="Dentro", openapi_url=None)
     problems.install(app)
     app.add_middleware(Envelope, headers=page_headers(settings.s3_endpoint))
     api: Any = APIRouter(prefix="/api")
-    for door in (owner, visitor, worker):
-        api.include_router(door.router)
+    for part in (owner, worker):
+        api.include_router(part.router)
     app.include_router(api)
     if settings.static:
         # Only the pages: they are the same for everybody, so their compressed size gives nothing away.

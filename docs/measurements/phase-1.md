@@ -31,8 +31,15 @@ visits on each, with everything awake.
 | LTE, 12 Mbit/s and 70 ms | 0.3 s | 0.4 and 0.5 s | 3.5 s |
 | No limits | 0.2 s | 0.3 and 0.4 s | 0.9 and 1.1 s |
 
-A desktop draws sooner than a phone. The A35 on a real 4G is still to be measured, and so is the first visit after a
-quiet while, which has to wake up the function and the database.
+A desktop draws sooner than a phone. The A35 on a real 4G is still to be measured.
+
+After a quiet while, the function and the database are asleep and the first visit wakes them up. One visit of each kind,
+on the same 4G:
+
+| | The API answers | Cover | Name of the place | Inside |
+| --- | --- | --- | --- | --- |
+| First after seven quiet minutes | 3.8 s | 0.9 s | 4.7 s | **8.3 s** |
+| Right after it | 0.2 s | 0.5 s | 0.7 s | 4.8 s |
 
 The whole journey through it takes 58 s with the synthetic video, from the form to a deleted place: `e2e/published.sh`.
 

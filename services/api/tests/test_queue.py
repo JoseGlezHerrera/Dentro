@@ -134,11 +134,11 @@ def test_asking_without_news_leaves_the_database_asleep(app, queued, worker, cli
 
         yield Asleep()
 
-    app.dependency_overrides[get_session] = unreachable
+    app.rest.dependency_overrides[get_session] = unreachable
     try:
         assert worker.claim(bell=bell) == {"bell": bell, "job": None, "gone": [], "again_in": None}
     finally:
-        app.dependency_overrides.clear()
+        app.rest.dependency_overrides.clear()
     queued()
     assert worker.claim(bell=bell)["job"]
 

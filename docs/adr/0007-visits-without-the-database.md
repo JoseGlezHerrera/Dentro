@@ -1,4 +1,4 @@
-# 7. A visit does not need the database
+# 7. A visit needs neither the database nor most of the API
 
 Date: 2026-12-31. Status: proposed. Tested, not published yet.
 
@@ -9,11 +9,13 @@ every one is the first after a quiet while. Measured on the published site, from
 
 | | Asleep | Awake |
 | --- | --- | --- |
+| Inside the place, on a simulated 4G | 8.3 s | 4.8 s |
 | The API answers a visit | 3.6 s | 0.2 s |
 | The API answers without asking the database | 2.4 s | 0.2 s |
 | Connecting to the database | 1.4 s | 0.3 s |
 
-Keeping the database awake all month would spend about 180 compute hours, and the free plan has 100.
+The goal is 8 s, and a phone draws later than a desktop. Keeping the database awake all month would spend about 180
+compute hours, and the free plan has 100.
 
 ## Decision
 
@@ -26,10 +28,14 @@ opens nothing.
 - **Deleting a place closes its doors before anything else.**
 - **The clean-up** takes away the doors of links that ended, and any that no link knows.
 
+**Visits have a way in of their own, `door.py`, that only uses the standard library.** The rest of the API loads the
+first time somebody asks for something else. On one core of the desktop, visits can start after 0.07 s instead of 0.6 s.
+
 ## Consequences
 
-- A first visit after a quiet while waits about a second less. The API itself still has to wake up. While the worker
-  asks for work, every 30 seconds, it should stay awake.
+- The function itself still has to wake up. What a first visit gains has to be measured once this is published.
+- `door.py` signs its own requests to the storage. That is delicate code to have, so the tests compare it with what
+  boto3 signs, and it can only read.
 - Trying links at random no longer spends the database's hours.
 - If the database were down, links would keep working, but their owners could not close them until it came back.
 - The database still knows every link, so going back to the version before loses nothing.

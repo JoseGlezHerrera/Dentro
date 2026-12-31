@@ -31,7 +31,6 @@ class Settings(BaseSettings):
 
     part_bytes: int = 16 * MIB
     upload_url_seconds: int = 2 * 3600
-    view_url_seconds: int = 600  # how long a visit already open survives its link
     lease_seconds: int = 120
     attempts: int = 3
 

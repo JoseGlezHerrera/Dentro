@@ -40,8 +40,8 @@ the `eu` jurisdiction in R2. It has to be chosen when each one is created.
 - **The portfolio is in the same Vercel account**, and both share its monthly limits. If Dentro used them up, the
   portfolio would stop too. A first visit takes 1.1 MB from Vercel, so 100 GB are about 80,000 visits a month. The worker
   asks for work every 30 seconds: a computer that is always on makes 86,000 of the 1,000,000 calls.
-- **The first visit after a quiet while is slower.** It wakes up the function and the database. That may add a couple of
-  seconds to the 5.9 s measured on a simulated 4G, and has to be measured on the published site.
+- **The first visit after a quiet while is slower.** It wakes up the function and the database: 8.3 s on a simulated 4G
+  instead of 4.8 s. Decision 7 is about that.
 
 ## What the trial builds taught
 

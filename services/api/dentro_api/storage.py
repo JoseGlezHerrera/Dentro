@@ -92,9 +92,9 @@ class Storage:
         answer = self._s3.get_object(Bucket=self.bucket, Key=key, Range=f"bytes=0-{count - 1}")
         return bytes(answer["Body"].read(count))
 
-    def read(self, key: str, most: int = 10_000) -> bytes | None:
+    def read(self, key: str) -> bytes | None:
         try:
-            return bytes(self._s3.get_object(Bucket=self.bucket, Key=key)["Body"].read(most))
+            return bytes(self._s3.get_object(Bucket=self.bucket, Key=key)["Body"].read(10_000))
         except ClientError as error:
             if is_gone(error):
                 return None
