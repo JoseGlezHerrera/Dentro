@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    name: App and viewer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/*/package-lock.json
+      - run: apps/build.sh
+      - run: npm test --prefix apps/mobile
+      - run: npm test --prefix apps/viewer
+
+  api:
+    name: API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+      - run: services/api/test.sh
+
+  worker:
+    name: Worker, and the journey from a video to a link
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BROWSER: google-chrome
+      SCREENSHOTS: ${{ github.workspace }}/screenshots
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/*/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+      - name: Install ffmpeg, which only makes the synthetic video
+        run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet --no-install-recommends ffmpeg
+      - name: Give this user a session, so its containers can have limits
+        run: |
+          sudo loginctl enable-linger "$USER"
+          {
+            echo "XDG_RUNTIME_DIR=/run/user/$(id -u)"
+            echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus"
+          } >>"$GITHUB_ENV"
+
+      - id: images
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/images.tar
+          key: images-${{ hashFiles('services/worker/containers/**', 'services/worker/setup.sh') }}
+      - name: Build the containers
+        if: steps.images.outputs.cache-hit != 'true'
+        run: |
+          services/worker/setup.sh --no-gpu
+          podman save --quiet --multi-image-archive --output ~/images.tar \
+            localhost/dentro-video:9.0.3 localhost/dentro-colmap:4.2.1 localhost/dentro-gpu:1
+      - name: Load the containers
+        if: steps.images.outputs.cache-hit == 'true'
+        run: podman load --quiet --input ~/images.tar
+
+      - run: apps/build.sh
+      - run: services/worker/tests/run.sh
+      - run: e2e/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 7
