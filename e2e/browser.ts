@@ -39,6 +39,7 @@ export class Browser {
     const port = 9300 + (process.pid % 500);
     const child = spawn(program, [
       ...before, "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=/tmp/dentro-check-${port}`,
+      "--accept-lang=es-ES", // the checks look for the Spanish words, and the browser in CI comes in English
       "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--mute-audio", "about:blank",
     ], { stdio: "ignore" }); // prettier-ignore
     for (let tries = 0; tries < 80; tries++) {
