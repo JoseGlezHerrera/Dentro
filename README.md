@@ -12,7 +12,7 @@
 <h1 align="center">Hay sitios a los que uno quiere volver</h1>
 
 <p align="center">
-  <b>Graben un sitio con el móvil y vuelvan a entrar en él cuando quieran.<br />
+  <b>Graba un sitio con el móvil y vuelve a entrar en él cuando quieras.<br />
   Quien reciba el enlace entra desde el navegador, sin instalar nada ni registrarse.</b>
 </p>
 
@@ -23,11 +23,11 @@
 
 <p align="center">
   Beta privada &nbsp;·&nbsp; Pronto&nbsp;en&nbsp;Google&nbsp;Play &nbsp;·&nbsp;
-  <a href="#pidan-una-invitación"><b>Pidan una invitación</b></a> &nbsp;·&nbsp;
+  <a href="#pide-una-invitación"><b>Pide una invitación</b></a> &nbsp;·&nbsp;
   <a href="https://pasen-dentro.vercel.app/privacidad">Privacidad</a>
 </p>
 
-## Pasen, está abierto
+## Pasa, está abierto
 
 Estos dos sitios se visitan ahora mismo, desde el móvil o desde el ordenador.
 
@@ -40,11 +40,11 @@ Estos dos sitios se visitan ahora mismo, desde el móvil o desde el ordenador.
 
 ## ¿Qué es Dentro?
 
-La cocina de la abuela. El primer piso. El taller que cierra este mes. Las fotos enseñan cómo eran. **Dentro deja volver a estar allí.**
+La cocina de tu abuela. Tu primer piso. El taller que cierra este mes. Las fotos enseñan cómo eran. **Dentro te deja volver a estar allí.**
 
-Graban el sitio caminando, como quien hace un vídeo, y se convierte en un espacio en 3D por el que moverse: acercarse a la mesa, darse la vuelta, asomarse a la ventana. Después mandan un enlace a quien quieran, y esa persona también entra.
+Grabas el sitio caminando, como quien hace un vídeo, y se convierte en un espacio en 3D por el que puedes moverte: acercarte a la mesa, darte la vuelta, asomarte a la ventana. Después mandas un enlace a quien quieras, y esa persona también entra.
 
-Sirve para la casa de los abuelos antes de venderla, para el piso que se deja, para la tienda que baja la persiana y para que quien vive lejos vuelva un rato a casa.
+Sirve para la casa de tus abuelos antes de venderla, para el piso que dejas, para la tienda que baja la persiana y para que quien vive lejos vuelva un rato a casa.
 
 ## Cómo funciona
 
@@ -52,9 +52,9 @@ Sirve para la casa de los abuelos antes de venderla, para el piso que se deja, p
   <img src="docs/assets/phones-es.webp" width="100%" alt="Tres móviles. En el primero, la app graba una cocina y avisa: «Más despacio». En el segundo, la página de «La cocina de la abuela» deja crear un enlace y elegir cuánto dura. En el tercero, el navegador enseña un salón en 3D con un botón para caminar." />
 </p>
 
-1. **Graben.** Un par de minutos caminando por el sitio. La app les guía mientras tanto («Más despacio», «Hay poca luz», «Falta este lado») y les dice cuándo ya está todo.
-2. **Compartan.** El vídeo se sube solo, aunque cierren la app, y el móvil avisa cuando el sitio está listo: suele tardar un cuarto de hora. Entonces crean un enlace que dura un día, una semana, un mes o siempre.
-3. **Entren.** Un botón para caminar, el dedo para mirar y un paseo automático para quien prefiera no tocar nada.
+1. **Graba.** Un par de minutos caminando por el sitio. La app te guía mientras tanto («Más despacio», «Hay poca luz», «Falta este lado») y te dice cuándo puedes parar.
+2. **Comparte.** El vídeo se sube solo, aunque cierres la app, y el móvil te avisa cuando el sitio está listo: suele tardar un cuarto de hora. Entonces creas un enlace que dura un día, una semana, un mes o siempre.
+3. **Entra.** Un botón para caminar, el dedo para mirar y un paseo automático para quien prefiera no tocar nada.
 
 <sub>Pantallas de la app con datos de ejemplo. La cocina es una habitación virtual, y el salón, una de las demostraciones.</sub>
 
@@ -67,7 +67,7 @@ Sirve para la casa de los abuelos antes de venderla, para el piso que se deja, p
 
 ## Lo siguiente: las voces
 
-Es la pieza que dará sentido a todo lo demás: **notas de voz pegadas a un sitio concreto**. Se acercan a la mesa y oyen a la abuela contar lo que pasó en ella. Se alejan, y la voz se apaga. Quien reciba el enlace podrá dejar también la suya, si le dan permiso, y habrá texto para quien no pueda oírlas.
+Es la pieza que dará sentido a todo lo demás: **notas de voz pegadas a un sitio concreto**. Te acercas a la mesa y oyes a tu abuela contar lo que pasó en ella. Te alejas, y la voz se apaga. Quien reciba el enlace podrá dejar también la suya, si le das permiso, y habrá texto para quien no pueda oírlas.
 
 Todavía no está hecho. Es lo próximo.
 
@@ -75,11 +75,11 @@ Todavía no está hecho. Es lo próximo.
 
 Dentro guarda el interior de las casas. Por eso guarda lo menos posible.
 
-- **Nadie entra sin su enlace.** Lleva una clave al azar de 128 bits, no sale en los buscadores y se cierra cuando quieran.
+- **Nadie entra sin su enlace.** Lleva una clave al azar de 128 bits, no sale en los buscadores y lo cierras cuando quieras.
 - **El vídeo no se queda.** Se borra al terminar el proceso, haya salido bien o mal. La ubicación y los demás datos ocultos no pasan a la escena.
 - **Borrar es borrar.** La escena, sus enlaces y todos sus archivos.
 - **Sin cuentas.** No se pide ni el nombre ni el correo. Tampoco hay publicidad, cookies ni estadísticas.
-- **Los permisos justos.** La cámara y, si quieren, los avisos. Ni micrófono ni ubicación.
+- **Los permisos justos.** La cámara y, si quieres, los avisos. Ni micrófono ni ubicación.
 - **En la Unión Europea.** Ahí se guardan los sitios.
 
 **Y lo que nadie puede prometer.** Quien ve un sitio puede hacerle una captura de pantalla. Y, mientras se procesa, el vídeo está en el ordenador del autor de Dentro, que podría verlo. La app lo dice antes de subir y antes de compartir. El resto está en la [página de privacidad](https://pasen-dentro.vercel.app/privacidad) y, con todo el detalle, en el [modelo de amenazas](docs/threat-model.md) (en inglés).
@@ -98,37 +98,6 @@ Con un Samsung Galaxy A35, un móvil de gama media, y el 4G de su propia tarjeta
 
 Cómo se midió, qué salió mal por el camino y qué falta por medir: [visitas](docs/measurements/phase-1.md) y [app](docs/measurements/phase-2.md), en inglés.
 
-## Dentro de Dentro
-
-De un vídeo de dos minutos a una escena de *gaussian splatting* que un móvil de gama media mueve con soltura, sin pagar servidores con gráfica y sin abrir un solo puerto en casa.
-
-```mermaid
-flowchart LR
-    app["<b>App de Android</b><br/>Vue · Kotlin · CameraX"]
-    worker["<b>Ordenador con gráfica</b><br/>Python · Podman<br/>ffmpeg · COLMAP · Brush"]
-    subgraph ue["Nube, en la Unión Europea"]
-        api["<b>API y cola</b><br/>FastAPI · PostgreSQL"]
-        store[("<b>Almacén</b><br/>vídeos y sitios")]
-    end
-    viewer["<b>Visor</b><br/>Three.js · Spark"]
-    app -->|crea el sitio| api
-    app -->|sube el vídeo por partes| store
-    worker -->|¿hay trabajo?| api
-    worker <-->|baja el vídeo, sube el sitio| store
-    api -->|enlace| viewer
-    store -->|sitio en 3D| viewer
-```
-
-- **El ordenador que procesa es también el de jugar.** Es él quien pide trabajo a la API, nunca al revés. Si hay un juego abierto, espera; si le piden parar, devuelve el trabajo en 3 segundos. [Decisión 3](docs/adr/0003-queue-in-postgresql.md)
-- **Una cola sin Redis ni Celery.** PostgreSQL con `FOR UPDATE SKIP LOCKED`, préstamos con latido y pasos que se pueden repetir: si algo se cae a la mitad, el trabajo sigue por donde iba. [Decisión 3](docs/adr/0003-queue-in-postgresql.md)
-- **Cada vídeo es un archivo hostil.** Solo se abre en contenedores sin root, sin red y con límites de procesador, memoria y tiempo. [Decisión 4](docs/adr/0004-uploads-are-hostile.md)
-- **Enlaces en vez de cuentas.** Las claves viajan detrás de la `#` y la base de datos solo guarda sus huellas: una copia robada no abre nada. [Decisión 5](docs/adr/0005-links-instead-of-accounts.md)
-- **Primero se entra, luego se mejora.** Una versión de 1 MB abre la puerta, y la buena la sustituye sin parar el paseo. [Decisión 8](docs/adr/0008-enter-with-a-light-version.md)
-- **Detecta a quien graba girando sobre sí mismo.** Es la forma más natural de grabar una habitación y la que peor sale. Se nota en las imágenes, antes de gastar un cuarto de hora de gráfica. [Mediciones](docs/measurements/phase-2.md#turning-on-the-spot)
-- **Pruebas que caminan.** Un móvil simulado recorre una habitación virtual, se queda sin red y sin app a media subida, y al final tiene que haber un sitio al que entrar. [Cómo se prueba](docs/development.md#checks)
-
-Las [diez decisiones de diseño](docs/adr), con las opciones que se descartaron y por qué, están en inglés.
-
 ## Hoja de ruta
 
 - [x] Del vídeo al enlace, desde la web
@@ -143,10 +112,10 @@ Las [diez decisiones de diseño](docs/adr), con las opciones que se descartaron 
 No. Se desarrolla y se mide con un Galaxy A35, un móvil de gama media sin sensor de profundidad. La app se instala desde Android 8.
 
 **¿Qué sitios salen bien?**<br />
-Habitaciones con muebles y objetos, talleres y jardines sin viento, con buena luz. Salen mal los espejos, los cristales, el agua, las paredes vacías y todo lo que se mueva mientras graban.
+Habitaciones con muebles y objetos, talleres y jardines sin viento, con buena luz. Salen mal los espejos, los cristales, el agua, las paredes vacías y todo lo que se mueva mientras grabas.
 
 **¿Se puede ir a cualquier rincón?**<br />
-A los que se recorrieron al grabar. Fuera de ahí la escena se deshace, así que Dentro no deja salir.
+A los que recorriste al grabar. Fuera de ahí la escena se deshace, así que Dentro no deja salir.
 
 **¿Y con un iPhone?**<br />
 La app es para Android. Los enlaces se abren en el navegador, y desde la web también se puede subir un vídeo ya grabado, pero todavía no se ha probado con un iPhone.
@@ -154,13 +123,13 @@ La app es para Android. Los enlaces se abren en el navegador, y desde la web tam
 **¿Cuánto cuesta?**<br />
 La beta es gratuita y va con invitación.
 
-## Pidan una invitación
+## Pide una invitación
 
-Cada sitio ocupa una tarjeta gráfica durante un cuarto de hora, así que las invitaciones salen poco a poco. [Escriban por aquí](https://jose-glez.vercel.app/#contact) y cuenten qué sitio quieren guardar.
+Cada sitio ocupa una tarjeta gráfica durante un cuarto de hora, así que las invitaciones salen poco a poco. [Escríbeme por aquí](https://jose-glez.vercel.app/#contact) y cuéntame qué sitio quieres guardar.
 
-¿Prefieren esperar a Google Play? Pulsen **Watch → Custom → Releases** arriba del todo, y GitHub les avisará cuando salga.
+¿Prefieres esperar a Google Play? Pulsa **Watch → Custom → Releases** arriba del todo, y GitHub te avisará cuando salga.
 
-¿Algo no funciona? Abran una [incidencia](https://github.com/JoseGlezHerrera/Dentro/issues), sin pegar en ella sus enlaces ni nada de su casa: las incidencias son públicas.
+¿Algo no funciona? Abre una [incidencia](https://github.com/JoseGlezHerrera/Dentro/issues), sin pegar en ella tus enlaces ni nada de tu casa: las incidencias son públicas.
 
 ## Créditos
 
@@ -174,4 +143,4 @@ Cada sitio ocupa una tarjeta gráfica durante un cuarto de hora, así que las in
 ---
 
 <p align="center">Hecha en Canarias por <a href="https://jose-glez.vercel.app">José Carlos González Herrera</a></p>
-<p align="center"><sub>¿Quieren verla por dentro? → <a href="docs/development.md">docs/development.md</a></sub></p>
+<p align="center"><sub>¿Te interesa cómo está hecha? → <a href="docs/development.md">docs/development.md</a></sub></p>

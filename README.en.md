@@ -100,37 +100,6 @@ On a Samsung Galaxy A35, a mid-range phone, through the 4G of its own SIM:
 
 How it was measured, what went wrong along the way, and what is still to be measured: [visits](docs/measurements/phase-1.md) and [app](docs/measurements/phase-2.md).
 
-## Inside Dentro
-
-From a two-minute video to a Gaussian splatting scene that a mid-range phone moves with ease, without paying for servers with a graphics card and without opening a single port at home.
-
-```mermaid
-flowchart LR
-    app["<b>Android app</b><br/>Vue · Kotlin · CameraX"]
-    worker["<b>Computer with a graphics card</b><br/>Python · Podman<br/>ffmpeg · COLMAP · Brush"]
-    subgraph eu["Cloud, in the European Union"]
-        api["<b>API and queue</b><br/>FastAPI · PostgreSQL"]
-        store[("<b>Storage</b><br/>videos and places")]
-    end
-    viewer["<b>Viewer</b><br/>Three.js · Spark"]
-    app -->|creates the place| api
-    app -->|uploads the video in parts| store
-    worker -->|any work?| api
-    worker <-->|takes the video, leaves the place| store
-    api -->|link| viewer
-    store -->|3D place| viewer
-```
-
-- **The computer that does the work is also a gaming PC.** It asks the API for jobs, never the other way round. If a game is open, it waits; if it is told to stop, it hands the job back in 3 seconds. [Decision 3](docs/adr/0003-queue-in-postgresql.md)
-- **A queue without Redis or Celery.** PostgreSQL with `FOR UPDATE SKIP LOCKED`, leases with a heartbeat, and steps that can be repeated: if something falls over half way, the job goes on from where it was. [Decision 3](docs/adr/0003-queue-in-postgresql.md)
-- **Every video is a hostile file.** It is only opened in rootless containers with no network, and with limits on processor, memory and time. [Decision 4](docs/adr/0004-uploads-are-hostile.md)
-- **Links instead of accounts.** Keys travel behind the `#`, and the database only holds their digests: a stolen copy opens nothing. [Decision 5](docs/adr/0005-links-instead-of-accounts.md)
-- **Get in first, improve later.** A 1 MB version opens the door, and the good one takes its place without stopping the tour. [Decision 8](docs/adr/0008-enter-with-a-light-version.md)
-- **It can tell when somebody records by turning on the spot.** It is the most natural way to record a room, and the one that comes out worst. The pictures give it away, before it costs a quarter of an hour of graphics card. [Measurements](docs/measurements/phase-2.md#turning-on-the-spot)
-- **Tests that walk.** A pretend phone goes round a virtual room, loses its network and its app half way through the upload, and there still has to be a place to walk into at the end. [How it is tested](docs/development.md#checks)
-
-The [ten design decisions](docs/adr) tell which options were turned down, and why.
-
 ## Roadmap
 
 - [x] From video to link, on the web
