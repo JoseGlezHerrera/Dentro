@@ -4,9 +4,9 @@
     <string name="channel_sending">Videos being sent</string>
     <string name="channel_news">Places that are ready</string>
     <string name="sending">Sending “%1$s”</string>
-    <string name="sending_how">You can leave the app. It goes on by itself.</string>
-    <string name="ready">“%1$s” is ready</string>
-    <string name="ready_how">You can go in.</string>
+    <string name="sending_how">You can leave the app: the upload goes on.</string>
+    <string name="ready">You can go into “%1$s”</string>
+    <string name="ready_how">Tap to open it.</string>
     <string name="failed">“%1$s” did not turn out well</string>
     <string name="failed_how">Tap to see why and what to do.</string>
 </resources>

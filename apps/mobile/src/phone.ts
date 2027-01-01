@@ -24,6 +24,8 @@ export interface Phone {
   /** Sends it, even with the app closed, and tells them when the place is ready. */
   send(recording: Recording, key: string, title: string, wifi: boolean): Promise<Sending>;
   sendingOf(key: string): Sending | undefined;
+  /** Whether they let the app notify them. They can say no, or change it in the settings. */
+  tells(): Promise<boolean>;
   /** They know how it ended: there is no need to tell them. If it `failed`, the recording goes back to the form. */
   forget(key: string, failed: boolean): Promise<void>;
   share(text: string): Promise<void>;

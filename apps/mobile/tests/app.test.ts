@@ -40,7 +40,7 @@ beforeEach(() => {
       asked.push(call);
       return answers[call] === undefined ? new Response(null, { status: 204 }) : Response.json(answers[call]);
     },
-    record: async () => VIDEO, pick: async () => null, kept: async () => null, metered: async () => false,
+    record: async () => VIDEO, pick: async () => null, kept: async () => null, metered: async () => false, tells: async () => true,
     async save({ path }) { told.push(["save", path]); },
     async discard({ path }) { told.push(["discard", path]); },
     async send(...what) {
@@ -91,14 +91,26 @@ test("records, sends and says that the app can be closed", async () => {
   await submit();
   expect(asked).toEqual(["POST /places"]);
   expect(told).toEqual([["send", VIDEO, KEY, "La cocina", false]]);
-  expect(page.text()).toContain("Puedes salir de la aplicación");
+  expect(page.text()).toContain("El vídeo se subirá aunque salgas de la app. El móvil te avisará cuando el sitio esté listo.");
   going.progress.sent = 60_000_000;
   await flushPromises();
   expect(page.text()).toContain("60 de 240 MB");
   answers["GET /place"] = { ...base, status: "queued", ahead: 0, asleep: false };
   going.end(answers["GET /place"] as PlaceState);
   await flushPromises();
-  expect(page.text()).toContain("Es el siguiente");
+  expect(page.text()).toContain("Tu vídeo es el siguiente");
+});
+
+test("does not promise a notice to who said no to the notifications", async () => {
+  phone.tells = async () => false;
+  answers["GET /place"] = { ...base, status: "working", step: "train", share: 0.5 };
+  await open(`/sitio#${KEY}`);
+  expect(page.text()).not.toContain("El móvil te avisará");
+  expect(page.text()).toContain("permite las notificaciones de Dentro en los ajustes");
+  phone.tells = async () => true; // they come back from the settings
+  document.dispatchEvent(new Event("visibilitychange"));
+  await flushPromises();
+  expect(page.text()).toContain("Puedes salir de la app. El móvil te avisará cuando el sitio esté listo.");
 });
 
 test("asks before spending their mobile data, and can wait for a wifi", async () => {
@@ -108,11 +120,11 @@ test("asks before spending their mobile data, and can wait for a wifi", async ()
   await fill();
   await submit();
   expect(asked).toEqual([]);
-  expect(page.text()).toContain("Estás usando los datos del móvil, y el vídeo ocupa 240 MB");
+  expect(page.text()).toContain("Subir el vídeo consumirá unos 240 MB");
   going.progress.wifi = true;
   await press("Esperar a tener wifi");
   expect(told).toEqual([["send", VIDEO, KEY, "La cocina", true]]);
-  expect(page.text()).toContain("Se subirá en cuanto haya wifi");
+  expect(page.text()).toContain("Se subirá cuando el móvil se conecte a una wifi");
   await press("Subirlo ahora");
   expect(told.at(-1)).toEqual(["hurry"]);
 });
@@ -121,7 +133,7 @@ test("offers what was recorded and never sent, and says what may be wrong with i
   phone.kept = async () => ({ ...VIDEO, doubt: "dark" });
   phone.record = async () => null;
   await open("/nuevo");
-  expect(page.text()).toContain("Este vídeo sigue en el móvil");
+  expect(page.text()).toContain("Este vídeo está sin subir");
   expect(page.text()).toContain("Había muy poca luz");
   await press("Guardar una copia");
   expect(told).toEqual([["save", VIDEO.path]]);
@@ -197,7 +209,7 @@ test("deleting a place that was never ready does not take its recording away wit
   await press("Borrar para siempre");
   expect(asked).toContain("DELETE /place");
   expect(told).toEqual([["forget", KEY, true]]);
-  expect(page.text()).toContain("La aplicación todavía guarda un vídeo");
+  expect(page.text()).toContain("La app aún guarda un vídeo");
   expect(page.get("a[href='/nuevo']").text()).toBe("Ver el vídeo");
 });
 
@@ -219,13 +231,13 @@ test("an upload that the service turns down is explained", async () => {
   answers["GET /place"] = { ...base, status: "uploading" };
   going.end(new ApiError("upload_lost", {}));
   await flushPromises();
-  expect(page.text()).toContain("Esa subida ya no se puede continuar");
+  expect(page.text()).toContain("Esta subida ya no se puede continuar");
 });
 
 test("an upload that began somewhere else has to go on there", async () => {
   remember(KEY, "La cocina");
   answers["GET /place"] = { ...base, status: "uploading" };
   await open(`/sitio#${KEY}`);
-  expect(page.text()).toContain("El vídeo de este sitio no está en este móvil");
+  expect(page.text()).toContain("El vídeo de este sitio no está en el móvil");
   expect(page.find("input[type=file]").exists()).toBe(false);
 });

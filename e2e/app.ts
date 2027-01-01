@@ -92,7 +92,7 @@ say(`the line was cut at ${Math.round(before / 10)} % and the app was killed, an
 
 assert.match(videos(), /sending/, "the recording waits on the phone until the place is ready");
 await news(400, "El piso virtual");
-assert.deepEqual(phone.notices(), ["«El piso virtual» ya está"]);
+assert.deepEqual(phone.notices(), ["Ya puedes entrar en «El piso virtual»"]);
 assert.equal(videos(), "", "and not a moment longer");
 phone.shell("cmd statusbar expand-notifications");
 await sleep(1000);
@@ -139,7 +139,7 @@ await page.until("No ha salido bien");
 await sleep(1000);
 phone.photo("8-refused");
 const why = /No ha salido bien\s+([^\n]+)/.exec(await page.words())![1]!;
-assert.match(why, /sin moverse del sitio/, "it has to say what they did wrong, and not only that it went wrong");
+assert.match(why, /desde un mismo punto/, "it has to say what they did wrong, and not only that it went wrong");
 assert.deepEqual(phone.notices(), [], "whoever is looking at it does not need the notification");
 say(`a recording made on the spot is refused and given back: ${why}`);
 

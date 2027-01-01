@@ -55,14 +55,14 @@ test("the key travels in a header and never in the address", async () => {
 });
 
 test.each<[string, Partial<PlaceState>, string]>([
-  ["queued", { status: "queued", ahead: 2, asleep: false }, "Hay 2 vídeos delante."],
+  ["queued", { status: "queued", ahead: 2, asleep: false }, "Hay 2 vídeos antes que el tuyo."],
   ["queued", { status: "queued", ahead: 0, asleep: true }, "está apagado u ocupado"],
-  ["working", { status: "working", step: "train", share: 0.5 }, "Reconstruyendo el espacio"],
-  ["uploading", { status: "uploading" }, "La subida se quedó a medias"],
+  ["working", { status: "working", step: "train", share: 0.5 }, "Creando el espacio en 3D"],
+  ["uploading", { status: "uploading" }, "La subida se ha interrumpido"],
   ["failed", { status: "failed", problem: { code: "too_short", seconds: 6 } }, "El vídeo dura 6 segundos"],
-  ["failed", { status: "failed", problem: { code: "never heard of it" } }, "Algo ha fallado por nuestra parte"],
+  ["failed", { status: "failed", problem: { code: "never heard of it" } }, "Ha habido un fallo en Dentro"],
   ["ready", {}, "Entrar"],
-  ["ready", { problem: { code: "lost", placed: 80, total: 100 } }, "Ha salido, pero podría quedar mejor. Solo se reconoció el 80 %"],
+  ["ready", { problem: { code: "lost", placed: 80, total: 100 } }, "El sitio está listo, pero podría quedar mejor. Solo se reconoció el 80 %"],
 ])("a place that is %s says so (%#)", async (_, state, words) => {
   expect((await open(`/sitio#${KEY}`, state)).text()).toContain(words);
 });
@@ -90,11 +90,11 @@ test("shares only after saying what will be seen, and closes only after asking",
   await press("De acuerdo, crear el enlace");
   expect(asked.at(-1)).toEqual(["POST /place/links", `Bearer ${KEY}`, { days: 7, agreed: true }]);
   expect(page.text()).toContain("Hasta el 7 de enero de 2027");
-  await press("Cerrar");
+  await press("Desactivar");
   expect(asked.at(-1)![0]).toBe("POST /place/links");
-  await press("Cerrar");
+  await press("Desactivar");
   expect(asked.at(-1)![0]).toBe("DELETE /place/links/l1");
-  expect(page.text()).not.toContain("Enlaces abiertos");
+  expect(page.text()).not.toContain("Enlaces activos");
 });
 
 test("deletes after asking, and forgets it", async () => {
@@ -141,7 +141,7 @@ test("a place that is not there stays on the list until its owner says so", asyn
   vi.stubGlobal("fetch", async () => Response.json({ error: "not_found" }, { status: 404 }));
   page = mount(App, { global: { plugins: [router] } });
   await flushPromises();
-  expect(page.text()).toContain("Aquí no hay ningún sitio");
+  expect(page.text()).toContain("No se encuentra este sitio");
   expect(known.length).toBe(1);
   await press("Quitarlo de mi lista");
   expect(known.length).toBe(0);
@@ -150,14 +150,14 @@ test("a place that is not there stays on the list until its owner says so", asyn
 test("an address without a key does not even ask", async () => {
   await open("/sitio#nonsense");
   expect(asked).toEqual([]);
-  expect(page.text()).toContain("Aquí no hay ningún sitio");
+  expect(page.text()).toContain("No se encuentra este sitio");
 });
 
 test("an invitation can bring its code, and a refusal is explained", async () => {
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:video"); // jsdom cannot open videos
   await open("/nuevo#K7Q2-M4XZ-9RTB");
   expect(page.get<HTMLInputElement>("input[name=code]").element.value).toBe("K7Q2-M4XZ-9RTB");
-  expect(page.text()).toContain("el ordenador personal de quien hace Dentro");
+  expect(page.text()).toContain("el ordenador personal de quien desarrolla Dentro");
   await page.get("input[name=title]").setValue("La cocina");
   const input = page.get<HTMLInputElement>("input[name=video]");
   Object.defineProperty(input.element, "files", { value: [new File(["x".repeat(20)], "a.mp4", { type: "video/mp4" })] });
@@ -167,5 +167,5 @@ test("an invitation can bring its code, and a refusal is explained", async () =>
   await page.get("form").trigger("submit");
   await flushPromises();
   expect(asked.at(-1)![2]).toEqual({ code: "K7Q2-M4XZ-9RTB", title: "La cocina", bytes: 20, agreed: true });
-  expect(page.text()).toContain("Hoy ya no caben más vídeos");
+  expect(page.text()).toContain("Hoy ya se ha alcanzado el máximo de vídeos");
 });

@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="capture_ready">Stand in a corner, holding the phone upright</string>
-    <string name="capture_ready_how">You will go round the place walking slowly and sideways. It starts when you press.</string>
+    <string name="capture_ready_how">Go round the place walking slowly and sideways. Recording starts when you press the button.</string>
     <string name="capture_opening">Opening the camera…</string>
     <string name="capture_no_camera">The camera could not be opened. Close other apps that may be using it and try again.</string>
-    <string name="capture_no_room">There is not enough room on this phone to record. Free up 1 GB and try again.</string>
+    <string name="capture_no_room">There is not enough space on the phone to record. Free up 1 GB and try again.</string>
 
     <string name="capture_dark">Too dark: turn the lights on</string>
     <string name="capture_slower">Slower</string>
     <string name="capture_upright">Hold the phone upright</string>
     <string name="capture_bare">Step back: only wall can be seen here</string>
-    <string name="capture_raise">Point the phone a little higher</string>
-    <string name="capture_lower">Point the phone a little lower</string>
+    <string name="capture_raise">Point a little higher</string>
+    <string name="capture_lower">Point a little lower</string>
     <string name="capture_left">← This side is missing</string>
     <string name="capture_right">This side is missing →</string>
-    <string name="capture_ahead">Walk sideways, looking straight ahead</string>
-    <string name="capture_down">Go round again, looking slightly down</string>
-    <string name="capture_up">And once more, looking slightly up</string>
+    <string name="capture_ahead">Walk sideways, pointing straight ahead</string>
+    <string name="capture_down">Go round again, pointing slightly down</string>
+    <string name="capture_up">And once more, pointing slightly up</string>
     <string name="capture_done">That is everything. Press to finish</string>
-    <string name="capture_ending">Start finishing: there is little time left</string>
+    <string name="capture_ending">Start finishing: less than 30 seconds left</string>
     <string name="capture_lap">Round %1$d of 3</string>
 
     <string name="capture_record">Start recording</string>
     <string name="capture_stop">Finish</string>
     <string name="capture_leave">Leave</string>
 
-    <string name="capture_too_soon">Part of the place has not been seen yet. If you go on a little longer, it will come out better.</string>
+    <string name="capture_too_soon">Part of the place has not been recorded yet. If you go on a little longer, it will come out better.</string>
     <string name="capture_go_on">Go on recording</string>
     <string name="capture_finish_anyway">Finish anyway</string>
-    <string name="capture_too_short">It is too short: at least 10 seconds are needed.</string>
-    <string name="capture_throw_away">Throw it away</string>
+    <string name="capture_too_short">The video is too short: it has to last more than 10 seconds.</string>
+    <string name="capture_throw_away">Discard the video</string>
 </resources>

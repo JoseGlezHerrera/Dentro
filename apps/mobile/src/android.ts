@@ -18,6 +18,7 @@ type News = { key: string } & (Progress | { place: PlaceState } | { error: strin
 interface PhonePlugin {
   about(): Promise<{ site: string }>;
   metered(): Promise<{ metered: boolean }>;
+  tells(): Promise<{ tells: boolean }>;
   send(what: { key: string; title: string; path: string; lang: string; wifi: boolean }): Promise<void>;
   hurry(what: { key: string }): Promise<void>;
   sending(): Promise<{ uploads: ({ key: string; wifi: boolean } & Progress)[] }>;
@@ -85,6 +86,7 @@ export async function connect(): Promise<Phone> {
       return sending;
     },
     sendingOf: (key) => uploads.get(key)?.sending,
+    tells: async () => (await plugin.tells()).tells,
     forget: (key, failed) => plugin.forget({ key, failed }),
     share: (message) => plugin.share({ text: message }),
   };

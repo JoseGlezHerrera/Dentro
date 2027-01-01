@@ -53,7 +53,7 @@ Sirve para la casa de tus abuelos antes de venderla, para el piso que dejas, par
 </p>
 
 1. **Graba.** Un par de minutos caminando por el sitio. La app te guía mientras tanto («Más despacio», «Hay poca luz», «Falta este lado») y te dice cuándo puedes parar.
-2. **Comparte.** El vídeo se sube solo, aunque cierres la app, y el móvil te avisa cuando el sitio está listo: suele tardar un cuarto de hora. Entonces creas un enlace que dura un día, una semana, un mes o siempre.
+2. **Comparte.** El vídeo se sube solo, aunque cierres la app, y el móvil te avisa cuando el sitio está listo: suele tardar entre 15 y 20 minutos. Entonces creas un enlace que dura un día, una semana, un mes o hasta que lo desactives.
 3. **Entra.** Un botón para caminar, el dedo para mirar y un paseo automático para quien prefiera no tocar nada.
 
 <sub>Pantallas de la app con datos de ejemplo. La cocina es una habitación virtual, y el salón, una de las demostraciones.</sub>
@@ -125,7 +125,7 @@ La beta es gratuita y va con invitación.
 
 ## Pide una invitación
 
-Cada sitio ocupa una tarjeta gráfica durante un cuarto de hora, así que las invitaciones salen poco a poco. [Escríbeme por aquí](https://jose-glez.vercel.app/#contact) y cuéntame qué sitio quieres guardar.
+Cada sitio ocupa una tarjeta gráfica durante un cuarto de hora largo, así que las invitaciones salen poco a poco. [Escríbeme por aquí](https://jose-glez.vercel.app/#contact) y cuéntame qué sitio quieres guardar.
 
 ¿Prefieres esperar a Google Play? Pulsa **Watch → Custom → Releases** arriba del todo, y GitHub te avisará cuando salga.
 

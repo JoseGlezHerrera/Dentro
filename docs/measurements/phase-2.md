@@ -132,8 +132,30 @@ them between the screen and the video. The screen asked for 4:3 and the video fo
 - The image appears 2.2 to 2.8 s after allowing the camera. After the four recordings the battery had gone from 25.2 to
   27.9 °C.
 
+## The first whole recording with the app
+
+A yard with a shed, by day, on 2027-01-01: 135 s in one take, sent over wifi. Nobody explained anything beforehand.
+
+| | |
+| --- | --- |
+| Video | 168 MB |
+| From the queue to a place that can be opened | 17.6 min: 1 choosing pictures, 8 finding the cameras, 7.5 training, 1 publishing |
+| Pictures placed | **389 of 400** |
+| Movement besides turning | 65 thousandths of the picture; below 5 it is refused |
+| Battery temperature | from 23.9 to 26.6 °C |
+
+It can be recognised and walked through, and what was close is sharp. Further away there is a dark haze. What the
+guide's own log says about it:
+
+- **The three laps were the same lap.** The phone pointed 15° down in the first, 20° in the second and 22° in the third,
+  the one that asks for a little *up*. It had asked to "look" up, which can be done with the eyes; now it says "point".
+- **"That is everything" was not true.** The third lap ended after 25 s without seeing anything new, with nothing
+  recorded upwards.
+- **The exposure let go six times**, going from the dark shed to the white walls and back.
+- **The notice never came.** The phone had not been allowed to notify, and the app promised it all the same. Now it
+  only promises it when it can.
+
 ## Still to be measured on the Galaxy A35
 
-- A whole recording by daylight: how the scene compares with one from the phone's own camera app, and whether the
-  warnings come when they should.
+- How the scene compares with one of the same place from the phone's own camera app.
 - An upload on its own 4G with the screen off, and how warm the phone gets after three minutes of recording.

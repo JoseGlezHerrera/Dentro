@@ -95,7 +95,7 @@ try {
   await step("the form explains where the video goes before sending it", async () => {
     await fill(tab, "El cuarto de pruebas", video);
     await tab.photo("2-form", true);
-    assert.match(await tab.read("document.body.innerText"), /ordenador personal de quien hace Dentro/);
+    assert.match(await tab.read("document.body.innerText"), /ordenador personal de quien desarrolla Dentro/);
   });
 
   let going = tab;
@@ -112,7 +112,7 @@ try {
     await tab.close();
 
     going = await owner.open(`${site}/sitio#${key}`);
-    await going.untilText("La subida se quedó a medias");
+    await going.untilText("La subida se ha interrumpido");
     await going.choose("input[name=video]", video);
     await going.until("/En cola|Reconstruyendo el sitio/.test(document.body.innerText)");
   });
@@ -133,12 +133,12 @@ try {
     assert.equal(await going.read("document.title"), "El cuarto de pruebas · Dentro");
     await going.go(`${site}/sitio#${key}`);
     await going.untilText("Compartir");
-    assert.doesNotMatch(await going.read("document.body.innerText"), /Enlaces abiertos/, "that visit is not a shared link");
+    assert.doesNotMatch(await going.read("document.body.innerText"), /Enlaces activos/, "that visit is not a shared link");
   });
 
   await step("the owner shares it, and somebody else walks in from another phone", async () => {
     await going.tap("De acuerdo, crear el enlace");
-    await going.untilText("Enlaces abiertos");
+    await going.untilText("Enlaces activos");
     await going.photo("5-shared", true);
     link = await copied(going, "Copiar");
     assert.match(link, new RegExp(`^${site}/e/#[\\w-]{22,}$`));
@@ -151,10 +151,10 @@ try {
   });
 
   await step("closing the link shuts the door", async () => {
-    await going.tap("Cerrar");
-    await going.untilText("dejará de poder entrar");
-    await going.tap("Cerrar");
-    await going.until("!document.body.innerText.includes('Enlaces abiertos')");
+    await going.tap("Desactivar");
+    await going.untilText("Nadie podrá volver a entrar");
+    await going.tap("Desactivar");
+    await going.until("!document.body.innerText.includes('Enlaces activos')");
     const visit = await guest.open(link);
     await visit.untilText("Este enlace ya no funciona");
     await visit.photo("7-closed");
@@ -167,7 +167,7 @@ try {
     assert.deepEqual(await stored(), before);
     assert.deepEqual(going.problems, []);
     const again = await owner.open(`${site}/sitio#${key}`);
-    await again.untilText("Aquí no hay ningún sitio");
+    await again.untilText("No se encuentra este sitio");
   });
 } catch (error) {
   console.log(`  BAD  ${(error as Error).message}`);

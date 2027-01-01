@@ -33,6 +33,8 @@ test("in Spanish it always speaks to one person, as «tú»", () => {
   for (const words of [...sentences(languages.es), ...elsewhere]) {
     expect(words).not.toMatch(vosotros);
     expect(words).not.toMatch(ustedes);
+    // They only have one in their hand: «el móvil». And «sitio» is always the place, never free space.
+    expect(words).not.toMatch(/este móvil|queda sitio/i);
   }
   expect("Si queréis entrar, mirad aquí").toMatch(vosotros);
   for (const plural of ["Graben despacio", "Arrastren para mirar", "Si quieren, guárdenla", "Pónganse en una esquina", "Este móvil les avisa"]) expect(plural).toMatch(ustedes);
@@ -43,13 +45,13 @@ test("no sentence shows a hole where a fact was missing", () => {
   for (const language of Object.values(languages))
     for (const known of facts)
       for (const sentence of sentences(language.problems, known)) expect(sentence).not.toMatch(/undefined|NaN|null|\[object/);
-  expect(explain("lost", facts[1])).toContain("Solo se reconoció el 32 % del recorrido. Donde más se perdió fue de 0:10 a 0:14, de 1:01 a 1:10.");
+  expect(explain("lost", facts[1])).toContain("Solo se reconoció el 32 % del recorrido. Donde peor se reconoció fue de 0:10 a 0:14, de 1:01 a 1:10.");
 });
 
 test("only the worst moments of a recording are listed", () => {
   const gaps: [number, number][] = [[11, 12], [31, 35], [46, 54], [67, 69], [103, 107]]; // prettier-ignore
-  expect(explain("lost", { gaps })).toMatch(/^Donde más se perdió fue de 0:31 a 0:35, de 0:46 a 0:54, de 1:43 a 1:47\. Graba/);
-  expect(explain("lost", { gaps: [[4.1, 4.6]] })).toMatch(/^Donde más se perdió fue en 0:04\. Graba/);
+  expect(explain("lost", { gaps })).toMatch(/^Donde peor se reconoció fue de 0:31 a 0:35, de 0:46 a 0:54, de 1:43 a 1:47\. Graba/);
+  expect(explain("lost", { gaps: [[4.1, 4.6]] })).toMatch(/^Donde peor se reconoció fue en 0:04\. Graba/);
 });
 
 test("every problem the API and the worker can report has its own sentence", () => {

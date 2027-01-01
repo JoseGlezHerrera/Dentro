@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="capture_ready">Ponte en una esquina, con el móvil en vertical</string>
-    <string name="capture_ready_how">Vas a dar la vuelta al sitio caminando despacio y de lado. Empieza al pulsar.</string>
+    <string name="capture_ready_how">Da la vuelta al sitio caminando despacio y de lado. La grabación empieza cuando pulses el botón.</string>
     <string name="capture_opening">Abriendo la cámara…</string>
-    <string name="capture_no_camera">No se ha podido abrir la cámara. Cierra otras aplicaciones que la estén usando y vuelve a intentarlo.</string>
-    <string name="capture_no_room">No queda sitio en este móvil para grabar. Libera 1 GB y vuelve a intentarlo.</string>
+    <string name="capture_no_camera">No se ha podido abrir la cámara. Cierra las apps que la estén usando y vuelve a intentarlo.</string>
+    <string name="capture_no_room">No hay espacio suficiente en el móvil para grabar. Libera 1 GB y vuelve a intentarlo.</string>
 
     <string name="capture_dark">Hay poca luz: enciende las luces</string>
     <string name="capture_slower">Más despacio</string>
     <string name="capture_upright">Pon el móvil en vertical</string>
     <string name="capture_bare">Aléjate: aquí solo se ve pared</string>
-    <string name="capture_raise">Levanta un poco el móvil</string>
-    <string name="capture_lower">Baja un poco el móvil</string>
+    <string name="capture_raise">Apunta un poco más arriba</string>
+    <string name="capture_lower">Apunta un poco más abajo</string>
     <string name="capture_left">← Falta este lado</string>
     <string name="capture_right">Falta este lado →</string>
-    <string name="capture_ahead">Camina de lado, mirando al frente</string>
-    <string name="capture_down">Otra vuelta, mirando un poco hacia abajo</string>
-    <string name="capture_up">Y otra más, mirando un poco hacia arriba</string>
+    <string name="capture_ahead">Camina de lado, apuntando al frente</string>
+    <string name="capture_down">Otra vuelta, apuntando un poco hacia abajo</string>
+    <string name="capture_up">Y otra más, apuntando un poco hacia arriba</string>
     <string name="capture_done">Ya está todo. Pulsa para terminar</string>
-    <string name="capture_ending">Ve terminando: queda poco tiempo</string>
+    <string name="capture_ending">Ve terminando: quedan menos de 30 segundos</string>
     <string name="capture_lap">Vuelta %1$d de 3</string>
 
     <string name="capture_record">Empezar a grabar</string>
     <string name="capture_stop">Terminar</string>
     <string name="capture_leave">Salir</string>
 
-    <string name="capture_too_soon">Aún falta una parte por ver. Si sigues un poco más, quedará mejor.</string>
+    <string name="capture_too_soon">Aún falta una parte del sitio por grabar. Si sigues un poco más, quedará mejor.</string>
     <string name="capture_go_on">Seguir grabando</string>
     <string name="capture_finish_anyway">Terminar así</string>
-    <string name="capture_too_short">Es demasiado corto: hacen falta al menos 10 segundos.</string>
-    <string name="capture_throw_away">Descartarlo</string>
+    <string name="capture_too_short">El vídeo es demasiado corto: tiene que durar más de 10 segundos.</string>
+    <string name="capture_throw_away">Descartar el vídeo</string>
 </resources>

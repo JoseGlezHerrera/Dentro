@@ -26,6 +26,9 @@ const removing = ref(false);
 /** The app still has a recording. It may be the one of this place, if it was not ready. */
 const left = ref(false);
 const busy = ref(false);
+/** Only if they let it: nobody should wait for a notice that will not come. */
+const tells = ref(false);
+const news = computed(() => (tells.value ? text.app.tells : text.app.silent));
 const canSend = Boolean(phone) || "share" in navigator;
 const title = computed(() => place.value?.title ?? known.find((one) => one.key === key)?.title);
 
@@ -35,6 +38,10 @@ const share = computed(() => {
   if (at < 0) return 0;
   return PACE.slice(0, at).reduce((sum, [, size]) => sum + size, 0) + PACE[at]![1] * (part ?? 0);
 });
+
+async function look(): Promise<void> {
+  if (phone && document.visibilityState !== "hidden") tells.value = await phone.tells(); // they may be back from the settings
+}
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 async function refresh(): Promise<void> {
@@ -132,12 +139,15 @@ const remove = (): Promise<void> =>
 
 onMounted(() => {
   document.addEventListener("visibilitychange", refresh);
+  document.addEventListener("visibilitychange", look);
+  void look();
   const going = uploadOf(key);
   if (going) follow(going);
   else void refresh();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", refresh);
+  document.removeEventListener("visibilitychange", look);
   clearTimeout(timer);
   over.value ||= "lost"; // an answer still on its way must not start the clock again
 });
@@ -160,7 +170,7 @@ onBeforeUnmount(() => {
         <Progress :share="upload.progress.sent / upload.progress.total" :label="text.place.sending" />
         <p v-if="upload.progress.wifi">{{ text.app.waiting }}</p>
         <p v-else>{{ upload.progress.stuck ? text.place.waitingNetwork : text.place.sent(upload.progress.sent, upload.progress.total) }}</p>
-        <p class="aside">{{ phone ? text.app.leave : text.place.stay }}</p>
+        <p class="aside">{{ phone ? `${text.app.leave} ${news}` : text.place.stay }}</p>
         <button v-if="upload.progress.wifi" type="button" @click="upload.hurry?.()">{{ text.app.now }}</button>
       </template>
 
@@ -180,14 +190,14 @@ onBeforeUnmount(() => {
       <template v-else-if="place.status === 'queued'">
         <h2>{{ text.place.queued }}</h2>
         <p>{{ place.asleep ? text.place.asleep : text.place.ahead(place.ahead ?? 0) }}</p>
-        <p class="aside">{{ phone ? text.app.patience : text.place.patience }}</p>
+        <p class="aside">{{ phone ? `${text.app.patience} ${news}` : text.place.patience }}</p>
       </template>
 
       <template v-else-if="place.status === 'working'">
         <h2>{{ text.place.working }}</h2>
         <Progress :share="share" :label="text.place.working" />
         <p>{{ text.place.steps[place.step ?? "frames"] }}</p>
-        <p class="aside">{{ phone ? text.app.patience : text.place.patience }}</p>
+        <p class="aside">{{ phone ? `${text.app.patience} ${news}` : text.place.patience }}</p>
       </template>
 
       <template v-else-if="place.status === 'failed'">

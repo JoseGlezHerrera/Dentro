@@ -1,6 +1,7 @@
 package io.github.joseglezherrera.dentro
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.os.Build
@@ -37,6 +38,13 @@ class PhonePlugin : Plugin() {
     fun metered(call: PluginCall) {
         val network = context.getSystemService(ConnectivityManager::class.java)
         call.resolve(JSObject().put("metered", network.isActiveNetworkMetered))
+    }
+
+    /** Whether they will see it when a place is ready. */
+    @PluginMethod
+    fun tells(call: PluginCall) {
+        val notices = context.getSystemService(NotificationManager::class.java)
+        call.resolve(JSObject().put("tells", notices.areNotificationsEnabled()))
     }
 
     @PluginMethod
