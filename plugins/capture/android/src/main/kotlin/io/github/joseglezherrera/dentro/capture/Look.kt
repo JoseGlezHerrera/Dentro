@@ -10,6 +10,9 @@ import kotlin.math.max
  */
 data class Look(val brightness: Float, val detail: Float)
 
+/** How much the camera amplifies what it gets, and how many [millis] it takes for each picture, if it tells. */
+data class Light(val iso: Int?, val millis: Float?)
+
 private const val CELL = 40
 private const val STEP = 2
 /** Two pixels this different are an edge, and not the noise of the sensor. */

@@ -6,7 +6,7 @@ is in the [README](../README.en.md).
 | Folder | |
 | --- | --- |
 | `apps/mobile` | The app: send a video, follow it, share the place. Vue, on the web and inside Capacitor for Android |
-| `plugins/capture` | The camera of the Android app, which says how to record. Kotlin and CameraX |
+| `plugins/capture` | The camera of the Android app, which says how to record. Kotlin, ARCore and CameraX |
 | `apps/viewer` | The page that opens a place. Three.js and Spark |
 | `services/api` | Places, queue and links. FastAPI and PostgreSQL |
 | `services/worker` | From video to scene, on a computer with a graphics card. Python and containers |
@@ -19,7 +19,7 @@ From a two-minute video to a Gaussian splatting scene that a mid-range phone mov
 
 ```mermaid
 flowchart LR
-    app["<b>Android app</b><br/>Vue · Kotlin · CameraX"]
+    app["<b>Android app</b><br/>Vue · Kotlin · ARCore"]
     worker["<b>Computer with a graphics card</b><br/>Python · Podman<br/>ffmpeg · COLMAP · Brush"]
     subgraph eu["Cloud, in the European Union"]
         api["<b>API and queue</b><br/>FastAPI · PostgreSQL"]

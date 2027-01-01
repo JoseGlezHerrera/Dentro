@@ -1,6 +1,7 @@
 # 9. Record with CameraX, and guide by where the phone points
 
-Date: 2026-12-31. Status: accepted.
+Date: 2026-12-31. Status: accepted, and changed in part by [decision 12](0012-know-where-the-phone-has-been.md): where
+ARCore is available, it opens the camera.
 
 ## Context
 
@@ -49,7 +50,6 @@ What it says, and where the numbers come from:
   worker does: it refuses the video and says why, instead of publishing a place that makes no sense. See
   [the measurements](../measurements/phase-2.md).
 - Everything that decides is plain Kotlin, tested without a phone or a camera.
-- Changing to ARCore later would mean changing one file: `CaptureActivity.kt`.
 
 ## Not compared on the phone
 

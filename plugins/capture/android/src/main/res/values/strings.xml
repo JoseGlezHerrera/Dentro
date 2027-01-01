@@ -14,6 +14,9 @@
     <string name="capture_lower">Point a little lower</string>
     <string name="capture_left">← This side is missing</string>
     <string name="capture_right">This side is missing →</string>
+    <string name="capture_closer">Go closer to what is in front of you</string>
+    <string name="capture_aside">Walk sideways, and keep pointing here</string>
+    <string name="capture_legend">In colour: recorded\nDimmer: needs another angle</string>
     <string name="capture_ahead">Walk sideways, pointing straight ahead</string>
     <string name="capture_down">Go round again, pointing slightly down</string>
     <string name="capture_up">And once more, pointing slightly up</string>

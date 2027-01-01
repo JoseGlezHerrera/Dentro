@@ -14,6 +14,9 @@
     <string name="capture_lower">Apunta un poco más abajo</string>
     <string name="capture_left">← Falta este lado</string>
     <string name="capture_right">Falta este lado →</string>
+    <string name="capture_closer">Acércate a lo que tienes delante</string>
+    <string name="capture_aside">Camina de lado, sin dejar de apuntar aquí</string>
+    <string name="capture_legend">En color: ya grabado\nMás apagado: falta otro ángulo</string>
     <string name="capture_ahead">Camina de lado, apuntando al frente</string>
     <string name="capture_down">Otra vuelta, apuntando un poco hacia abajo</string>
     <string name="capture_up">Y otra más, apuntando un poco hacia arriba</string>

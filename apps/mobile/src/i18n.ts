@@ -19,6 +19,12 @@ const worst = (gaps: [number, number][] = []): [number, number][] =>
   [...gaps].sort(([a, b], [c, d]) => d - c - (b - a)).slice(0, 3).sort(([a], [b]) => a - b);
 const megabytes = (bytes: number): string => String(Math.round(bytes / 1e6));
 
+/** What Google asks to be linked wherever its technology is announced. */
+const GOOGLE = (terms: string, privacy: string, lang: string): [string, string][] => [
+  [terms, `https://policies.google.com/terms?hl=${lang}`],
+  [privacy, `https://policies.google.com/privacy?hl=${lang}`],
+];
+
 const es = {
   lang: "es",
   other: { lang: "en", name: "English" },
@@ -73,6 +79,8 @@ const es = {
   /** What only the Android app says. */
   app: {
     record: "Grabar el sitio",
+    google: "Para saber qué te falta por grabar, esta aplicación usa Servicios de Google Play para RA (ARCore), que proporciona Google y se rige por sus condiciones y su política de privacidad.",
+    googleMore: "Más información",
     again: "Grabarlo otra vez",
     another: "Grabar otro",
     pick: "Usar un vídeo que ya tengo",
@@ -160,10 +168,11 @@ const es = {
       ["Qué se guarda", "El nombre que le pones al sitio, el espacio en 3D y los enlaces que creas. No hay cuentas, y no se te pide ni el nombre ni el correo."],
       ["Qué pasa con el vídeo", "Viaja cifrado a un almacén en la nube y de ahí al ordenador personal de quien desarrolla Dentro, que lo procesa en su casa, en un entorno aislado y sin internet. Al terminar se borra de la nube y del ordenador, haya salido bien o mal. La ubicación y los demás datos ocultos del vídeo no pasan al espacio en 3D."],
       ["Qué hace la app de Android", "Solo pide permiso para la cámara y, si quieres, para avisarte. No graba sonido ni usa la ubicación. Lo que grabas se guarda en una carpeta que solo la app puede leer, y se borra del móvil cuando el sitio está listo."],
+      ["Cómo sabe qué te falta por grabar", "En los móviles que lo permiten, la app usa Servicios de Google Play para RA (ARCore), que proporciona Google y se rige por sus Condiciones del Servicio y su Política de Privacidad. Con la cámara y los sensores calcula dónde estás y a qué distancia está lo que te rodea. Dentro no guarda ni envía esos datos: dejan de existir al terminar la grabación.", GOOGLE("Condiciones del Servicio de Google", "Política de Privacidad de Google", "es")],
       ["Quién puede entrar", "Nadie, hasta que crees un enlace. Cada enlace lleva una clave imposible de adivinar, no aparece en los buscadores y puedes desactivarlo en cualquier momento. Quien ya esté dentro podrá seguir unos minutos."],
       ["Cómo se borra", "Con el botón «Borrar este sitio». Se borran el espacio en 3D, sus enlaces y todos los archivos. Las subidas sin terminar se borran solas un día después, o la próxima vez que se encienda el ordenador que procesa los vídeos."],
       ["Qué no hay", "Ni publicidad, ni cookies, ni estadísticas. La lista de tus sitios se guarda solo en tu móvil o en tu navegador. Si borras esos datos, necesitarás la llave de cada sitio para volver a abrirlo."],
-    ],
+    ] as [string, string, [string, string][]?][],
   },
 
   problems: {
@@ -248,6 +257,8 @@ const en: typeof es = {
 
   app: {
     record: "Record the place",
+    google: "To know what is left to record, this application runs on Google Play Services for AR (ARCore), which is provided by Google and governed by its terms and the Google Privacy Policy.",
+    googleMore: "More about it",
     again: "Record it again",
     another: "Record another",
     pick: "Use a video you already have",
@@ -335,10 +346,11 @@ const en: typeof es = {
       ["What is kept", "The name you give the place, the 3D space and the links you create. There are no accounts, and nobody asks for your name or email."],
       ["What happens to the video", "It travels encrypted to cloud storage and from there to the personal computer of the person who makes Dentro, which processes it at their home, isolated and with no internet. When it finishes it is deleted from the cloud and from the computer, whether it went well or not. The location and other hidden data in the video never reach the 3D space."],
       ["What the Android app does", "It only asks for the camera and, if you want, to notify you. It records no sound and does not use your location. What you record stays in a folder only the app can read, and is deleted from the phone as soon as the place is ready."],
+      ["How it knows what is left to record", "On phones that allow it, this application runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Terms of Service and the Google Privacy Policy. With the camera and the sensors it works out where you are and how far things are. Dentro neither keeps nor sends any of that: it is gone when the recording ends.", GOOGLE("Google Terms of Service", "Google Privacy Policy", "en")],
       ["Who can come in", "Nobody, until you create a link. Each link carries a key that cannot be guessed, does not show up in search engines, and can be turned off at any time. Whoever is already inside can stay for a few minutes."],
       ["How to delete", "With the “Delete this place” button. The 3D space, its links and every file are deleted. Unfinished uploads are deleted on their own a day later, or the next time the computer that processes the videos is on."],
       ["What there is not", "No advertising, no cookies, no statistics. The list of your places is kept only on your phone or in your browser. If you clear that data, you will need the key of each place to open it again."],
-    ],
+    ] as [string, string, [string, string][]?][],
   },
 
   problems: {

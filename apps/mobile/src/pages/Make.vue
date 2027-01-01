@@ -126,6 +126,7 @@ onMounted(async () => {
           </template>
         </div>
         <button type="button" :class="recording ? '' : 'main'" :disabled="Boolean(busy)" @click="record">{{ !recording ? text.app.record : spare ? text.app.again : text.app.another }}</button>
+        <small>{{ text.app.google }} <RouterLink to="/privacidad">{{ text.app.googleMore }}</RouterLink></small>
         <button type="button" class="quiet" :disabled="Boolean(busy)" @click="choose">{{ busy === "copying" ? text.app.copying : text.app.pick }}</button>
       </template>
       <label v-else class="picker" :class="{ chosen: file }">

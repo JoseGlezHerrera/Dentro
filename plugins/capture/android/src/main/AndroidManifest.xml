@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Only the camera. There is no microphone and no location: a recording has neither sound nor coordinates. -->
+    <!-- There is no microphone and no location: a recording has neither sound nor coordinates. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- ARCore follows the phone with its motion sensors, 200 times per second or more. Nobody is asked about this one. -->
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-feature android:name="android.hardware.camera" />
 
     <application>
+        <!-- It tells where the person has been. Without it the app records all the same, and guides by where the phone points. -->
+        <meta-data
+            android:name="com.google.ar.core"
+            android:value="optional" />
+
         <activity
             android:name=".CaptureActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection|density"

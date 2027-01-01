@@ -7,7 +7,7 @@ import kotlin.math.min
 /** What the person has to know now. One thing at a time, and the ones that come first matter more. */
 enum class Say {
     DARK, SLOWER, UPRIGHT, BARE, RAISE, LOWER, // something to put right
-    LEFT, RIGHT, // a side still to be seen
+    LEFT, RIGHT, CLOSER, ASIDE, // a side still to be seen, or a part where they have not been
     AHEAD, DOWN, UP, DONE, // the lap they are on
 }
 
@@ -34,9 +34,12 @@ class Guide(private val start: Long) {
     private val low = Steady(2500)
     private val high = Steady(2500)
 
+    private var left: Left? = null
+    private var done = 0
     private var speed = 0f
-    private var iso: Int? = null
+    private var light = Light(null, null)
     private var news = start
+    private var insisted = 0L
     private var moved = start
     private var looked = start
     private var wasFast = 0L
@@ -48,7 +51,7 @@ class Guide(private val start: Long) {
         val passed = at - moved
         moved = at
         this.speed += (speed - this.speed) * min(1f, passed / SMOOTH)
-        val hurried = this.speed > limit(iso)
+        val hurried = this.speed > limit(light)
         if (hurried) wasFast += passed
         val upright = abs(aim.pitch) > 60 || abs(aim.roll) < 35
         fast.update(at, hurried)
@@ -56,24 +59,38 @@ class Guide(private val start: Long) {
         low.update(at, lap < 3 && aim.pitch < TILTS[lap].start)
         high.update(at, lap < 3 && aim.pitch > TILTS[lap].endInclusive)
 
-        val band = if (aim.pitch < -22) 1 else if (aim.pitch > 12) 2 else 0
+        val band = if (aim.pitch < TILTS[1].endInclusive) 1 else if (aim.pitch > TILTS[2].start) 2 else 0
         val counts = !hurried && upright && !dark.on
         val new = counts && rings[band].see(aim.yaw)
         // What cannot count for this lap does not use up the patience: nobody has gone round looking up if they never looked up.
-        if (!counts || band != lap) news += passed else if (new) news = at
+        // But not for ever: whoever does not want to, or cannot, has understood by now.
+        val astray = lap < 3 && band != lap
+        if (counts && astray) insisted += passed
+        if (!counts || (astray && insisted < STUBBORN)) news += passed else if (new) news = at
         if (lap < 3 && (rings[lap].share >= COMPLETE || at - news > PATIENCE)) {
             do lap++ while (lap < 3 && rings[lap].share >= COMPLETE)
             news = at
+            insisted = 0
         }
         says = choose(at, aim)
     }
 
-    /** A frame has been looked at. [iso] is how much the camera amplifies the light, if it tells. */
-    fun sees(at: Long, look: Look, iso: Int?) {
+    /** With a camera that knows where it is: the nearest part still to be recorded, if there is any, and how much is [done]. */
+    fun stands(at: Long, left: Left?, done: Int) {
+        this.left = left
+        if (lap == 3 && done >= this.done + NEW) news = at
+        if (lap < 3 || done >= this.done + NEW) this.done = done
+    }
+
+    /** Behind a window nobody can walk: after a while in which nothing new comes in, it does not insist. */
+    private fun lacking(at: Long): Left? = left.takeIf { at - news <= PATIENCE }
+
+    /** A frame has been looked at. [light] is what the camera did to take it. */
+    fun sees(at: Long, look: Look, light: Light) {
         val passed = at - looked
         looked = at
-        this.iso = iso
-        val gloomy = gloomy(look.brightness, iso)
+        this.light = light
+        val gloomy = gloomy(look.brightness, light.iso)
         val empty = look.detail < 0.2f && !fast.on && !gloomy
         if (gloomy) wasDark += passed
         if (empty) wasBare += passed
@@ -82,18 +99,20 @@ class Guide(private val start: Long) {
     }
 
     private fun choose(at: Long, aim: Aim): Say {
-        if (lap == 3) return Say.DONE
+        val left = lacking(at)
+        if (lap == 3 && left == null) return Say.DONE
         if (dark.on) return Say.DARK
         if (fast.on) return Say.SLOWER
         if (tilted.on) return Say.UPRIGHT
         // Looking down or up, what fills the picture is the floor or the ceiling, and moving away does not help.
         if (bare.on) {
-            if (lap == 0) return Say.BARE
+            if (lap == 0 || lap == 3) return Say.BARE
             if (aim.pitch < -35) return Say.RAISE
             if (aim.pitch > 25) return Say.LOWER
         }
         if (low.on) return Say.RAISE
         if (high.on) return Say.LOWER
+        if (lap == 3) return left!!.says()
         // Most of the lap is there and nothing new has come up for a while: point at what is missing.
         if (rings[lap].share >= MOST && at - news > 6000) {
             rings[lap].gap(aim.yaw)?.let { return if (it < 0) Say.LEFT else Say.RIGHT }
@@ -102,7 +121,7 @@ class Guide(private val start: Long) {
     }
 
     /** Whether stopping now would leave out a good part of the place. */
-    fun tooSoon(at: Long): Boolean = at - start < 40_000 || (lap == 0 && rings[0].share < MOST)
+    fun tooSoon(at: Long): Boolean = at - start < 40_000 || (lap == 0 && rings[0].share < MOST) || lacking(at) != null
 
     /** What to warn about once it is over, if there was too much of it. */
     fun doubt(at: Long): Doubt? {
@@ -121,8 +140,26 @@ class Guide(private val start: Long) {
         const val MOST = 0.6f
         /** Not every place goes all the way round: after this long without anything new, the lap is over. */
         const val PATIENCE = 25_000
-        /** How far down and up the phone can point in each lap. Somebody who was not told spent the three of them at 20 degrees down. */
-        val TILTS = listOf(-28f..28f, -90f..-25f, 15f..90f)
+        /** How many more cubes of the place have to be done to say that something new is coming in. */
+        const val NEW = 12
+        const val STUBBORN = 15_000
+        /**
+         * How far down and up the phone can point in each lap. Somebody who was not told spent the three of them at 20 degrees
+         * down. Asked to point "a little up", people do it by 9 to 14 degrees, and that is enough: a phone sees 35 further up.
+         */
+        val TILTS = listOf(-28f..28f, -90f..-20f, 7f..90f)
+    }
+}
+
+/** What is missing, from where the phone is: how far to [turn], negative to the left, how much [higher] to point, and how far [away] it is. */
+data class Left(val turn: Float, val higher: Float, val away: Float, val once: Boolean = false) {
+    internal fun says(): Say = when {
+        turn < -25 -> Say.LEFT
+        turn > 25 -> Say.RIGHT
+        higher > 30 -> Say.RAISE
+        higher < -30 -> Say.LOWER
+        away > 2 && !once -> Say.CLOSER
+        else -> Say.ASIDE // near enough, but only seen from one place
     }
 }
 
@@ -133,15 +170,21 @@ class Guide(private val start: Long) {
 internal fun gloomy(brightness: Float, iso: Int?): Boolean = if (iso == null) brightness < 45 else brightness < 30 || iso >= 1600
 
 /**
- * How fast the phone can turn, in degrees per second, before the frames blur. With little light the camera needs longer
- * for each one. In recordings made with a Galaxy A35, outdoors they stay sharp at 60, and indoors they are already 30 %
- * softer at 30.
+ * How fast the phone can turn, in degrees per second, before the frames blur: what matters is how much it turns while the
+ * camera takes each one. A Galaxy A35 takes 30 ms indoors, and also in the shade with light to spare. If a phone does
+ * not tell, it is guessed from how much it amplifies the light. In recordings made with that one, outdoors they stay
+ * sharp at 60 degrees per second, and with 30 ms they have lost 14 % of their detail at 12, and 26 % at 20.
  */
-internal fun limit(iso: Int?): Float {
+internal fun limit(light: Light): Float {
+    if (light.millis != null) return (BLUR * 1000 / light.millis).coerceIn(20f, 60f)
+    val iso = light.iso
     if (iso == null || iso >= 400) return 30f
     if (iso <= 100) return 60f
     return 60f - 30f * (ln(iso / 100f) / ln(4f))
 }
+
+/** How much it can turn during one picture, in degrees. */
+private const val BLUR = 0.6f
 
 /** A yes that does not flicker: it needs [after] milliseconds to appear, and stays long enough to be read. */
 internal class Steady(private val after: Long, private val stays: Long = 1500) {

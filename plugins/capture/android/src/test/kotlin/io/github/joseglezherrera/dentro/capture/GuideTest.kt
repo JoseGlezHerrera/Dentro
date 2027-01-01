@@ -20,6 +20,7 @@ private class Walk {
     var roll = 0f
     var look = ROOM
     var iso: Int? = 400
+    var millis: Float? = null
     /** What they were told, without repetitions. */
     val told = mutableListOf(guide.says)
 
@@ -27,7 +28,7 @@ private class Walk {
         repeat((seconds * 50).toInt()) {
             at += 20
             yaw += turning / 50
-            if (at % 100 == 0L) guide.sees(at, look, iso)
+            if (at % 100 == 0L) guide.sees(at, look, Light(iso, millis))
             guide.moves(at, Aim(yaw, pitch, roll), turning)
             if (guide.says != told.last()) told += guide.says
         }
@@ -49,6 +50,50 @@ class GuideTest {
         assertNull(walk.guide.doubt(walk.at))
     }
 
+    /** Somebody who has gone round three times. */
+    private fun round(up: Float = 30f) = Walk().apply {
+        for (tilt in listOf(0f, -30f, up)) {
+            pitch = tilt
+            go(34.0, turning = 9f)
+        }
+        pitch = 0f
+    }
+
+    @Test
+    fun `it does not say that it is over while it knows of a part where they have not been`() {
+        val walk = round()
+        fun told(left: Left?, done: Int): Say {
+            walk.guide.stands(walk.at, left, done)
+            return walk.go(0.1).guide.says
+        }
+        assertEquals(Say.DONE, told(null, 500))
+        assertEquals(Say.RIGHT, told(Left(90f, 0f, 4f), 600))
+        assertTrue(walk.guide.tooSoon(walk.at))
+        assertEquals(Say.LEFT, told(Left(-40f, 0f, 4f), 600))
+        assertEquals(Say.CLOSER, told(Left(10f, 0f, 4f), 600))
+        assertEquals(Say.ASIDE, told(Left(10f, 0f, 1f), 620))
+        assertEquals(Say.ASIDE, told(Left(10f, 0f, 2.4f, once = true), 620)) // they have been closer than that already
+        assertEquals(Say.RAISE, told(Left(0f, 50f, 1f), 620))
+        walk.iso = 3000
+        assertEquals(Say.DARK, walk.go(2.0).guide.says) // what spoils the recording still comes first
+        walk.iso = 400
+        walk.go(3.0)
+        assertEquals(Say.DONE, told(null, 640))
+        assertFalse(walk.guide.tooSoon(walk.at))
+    }
+
+    @Test
+    fun `it does not insist on a place where nobody can go`() {
+        val walk = round()
+        val window = Left(0f, 0f, 3f)
+        walk.guide.stands(walk.at, window, 500)
+        assertEquals(Say.CLOSER, walk.go(20.0).guide.says)
+        walk.guide.stands(walk.at, window, 505) // hardly anything new
+        assertEquals(Say.DONE, walk.go(8.0).guide.says)
+        walk.guide.stands(walk.at, window, 540) // and now there is
+        assertEquals(Say.CLOSER, walk.go(1.0).guide.says)
+    }
+
     @Test
     fun `hurrying is noticed at once, and does not count as seen`() {
         val walk = Walk().go(4.0, turning = 90f)
@@ -65,9 +110,19 @@ class GuideTest {
         assertEquals(Say.AHEAD, told(iso = 50))
         assertEquals(Say.SLOWER, told(iso = 800))
         assertEquals(Say.SLOWER, told(iso = null))
-        assertEquals(60f, limit(100), 0.01f)
-        assertEquals(45f, limit(200), 0.01f)
-        assertEquals(30f, limit(400), 0.01f)
+        assertEquals(60f, limit(Light(100, null)), 0.01f)
+        assertEquals(45f, limit(Light(200, null)), 0.01f)
+        assertEquals(30f, limit(Light(400, null)), 0.01f)
+    }
+
+    @Test
+    fun `how long the camera takes for each picture says it better than the light there is`() {
+        // In the shade with light to spare, and the camera taking its time all the same.
+        val walk = Walk().apply { iso = 50 }.apply { millis = 30f }.go(5.0, turning = 24f)
+        assertEquals(Say.SLOWER, walk.guide.says)
+        assertEquals(20f, limit(Light(50, 30f)), 0.01f)
+        assertEquals(30f, limit(Light(50, 20f)), 0.01f)
+        assertEquals(60f, limit(Light(800, 8f)), 0.01f)
     }
 
     @Test
@@ -117,21 +172,28 @@ class GuideTest {
     }
 
     @Test
-    fun `it does not say that everything is done if the phone never pointed up`() {
+    fun `it insists on pointing up, but not for ever`() {
         val walk = Walk().apply { pitch = -16f }.go(45.0, turning = 9f) // as in the first recording of a whole yard
-        walk.pitch = -20f
         walk.go(4.0, turning = 9f)
         assertEquals(Say.LOWER, walk.guide.says)
-        walk.go(60.0, turning = 9f)
+        walk.go(15.0, turning = 9f)
         assertEquals(1, walk.guide.lap)
         walk.pitch = -30f
         walk.go(45.0, turning = 9f)
         assertEquals(2, walk.guide.lap)
-        walk.go(60.0, turning = 9f)
+        walk.go(4.0, turning = 9f)
         assertEquals(Say.RAISE, walk.guide.says)
-        walk.pitch = 20f
-        walk.go(45.0, turning = 9f)
+        walk.go(15.0, turning = 9f)
+        assertEquals(2, walk.guide.lap)
+        walk.go(20.0, turning = 9f)
         assertEquals(Say.DONE, walk.guide.says)
+    }
+
+    @Test
+    fun `a little up is enough`() {
+        val walk = round(up = 10f) // what somebody did when they were asked for it
+        assertEquals(Say.DONE, walk.guide.says)
+        assertFalse(Say.RAISE in walk.told)
     }
 
     @Test

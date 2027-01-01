@@ -22,6 +22,9 @@ fun aim(rotation: FloatArray): Aim {
     )
 }
 
+/** The same, from the direction itself, in a world where x goes east, y up and z south. The roll is not in it. */
+internal fun aimOf(east: Float, up: Float, south: Float): Aim = Aim(degrees(atan2(east, -south)), degrees(asin(up.coerceIn(-1f, 1f))), 0f)
+
 internal fun degrees(radians: Float): Float = Math.toDegrees(radians.toDouble()).toFloat()
 
 /** The short way from one direction to another, from -180 to 180. */

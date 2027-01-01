@@ -175,6 +175,33 @@ and 32.9 dB, cannot be compared with each other: each one is judged against diff
 The dark stains on the walls and the floor are gone. Where it is worse, it is by 2.2 dB at most. This room had an even light to begin
 with: a yard with a dark shed, which is what this is for, has not been tried yet.
 
+## Knowing where the phone has been
+
+On the Galaxy A35, with ARCore 1.58.0, in a yard with two covered areas.
+
+| | |
+| --- | --- |
+| A walk of 2:34 | It never got lost. At most 0.57 m/s, and it saw the change from one area to the other |
+| Its video | 4,590 frames at 1080p, one gap after the first second |
+| What the solver made of it | 356 of 400 pictures placed. It got lost in fast turns and close to a bare wall |
+| Time for each picture, both cameras taking turns in front of the same thing | 30 ms with ARCore and 30 ms with CameraX |
+
+How much detail a turn costs at 30 ms, in the same video. It compares the edges that a turn blurs with the ones it does
+not, in the picture and in a copy eight times smaller:
+
+| Degrees per second | Pictures | Detail left |
+| --- | --- | --- |
+| 0 to 5 | 112 | 0.91 |
+| 5 to 10 | 75 | 0.86 |
+| 10 to 15 | 45 | 0.78 |
+| 15 to 25 | 44 | 0.67 |
+| 25 to 40 | 40 | 0.65 |
+
+In a second walk, of 4:33, it kept sending the person to where they had already been. Of the 15 squares of the map that
+were not done at the end, 12 had been seen from close, but always from the same point. They are now told apart. With that
+walk played back, in its last 54 seconds the app would have asked for something during 14, always within 2.5 m, and it
+would have said that it was over during the other 40. In the real one it never got to say it.
+
 ## Still to be measured on the Galaxy A35
 
 - How the scene compares with one of the same place from the phone's own camera app.

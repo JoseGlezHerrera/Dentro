@@ -44,6 +44,7 @@ And on the phone, with the Android app:
 | A page asking for a file that is not a recording | Only what is in the folder of recordings can be sent, copied or deleted | `RecordingsTest.kt` |
 | Losing the only recording of a place | It goes when the place is ready or somebody says so, and an answer that is not the service's does not count | `RecordingsTest.kt`, `UploadTest.kt`, `e2e/app.ts` |
 | Hearing or locating people without telling them | The app has no permission for the microphone or the location | `AndroidManifest.xml` |
+| A plan of somebody's home left behind | Where the phone has been and how far things are stay in memory while it records. Only the version for developers writes them, in the app's own folder | `Trace.kt` |
 | A service that sends the key somewhere else | The upload does not follow redirections | `UploadTest.kt` |
 
 ## Deleting
