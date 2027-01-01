@@ -122,8 +122,8 @@ class Guide(private val start: Long) {
 }
 
 /**
- * Whether there is too little light. How much the camera amplifies it says it best: with the exposure still, a dark corner
- * of a room with its lamps on is at 40, and comes out well.
+ * Whether there is too little light. How much the camera amplifies it says it best: with the exposure still, the dark
+ * corners of a room with its lamps on are already at 40.
  */
 internal fun gloomy(brightness: Float, iso: Int?): Boolean = if (iso == null) brightness < 45 else brightness < 30 || iso >= 1600
 
