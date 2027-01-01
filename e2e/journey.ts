@@ -64,7 +64,7 @@ async function fill(tab: Tab, title: string, file: string): Promise<void> {
   await tab.until("document.querySelector('input[name=title]')");
   await tab.type("input[name=title]", title);
   await tab.choose("input[name=video]", file);
-  await tab.tap("Lo entendemos");
+  await tab.tap("Lo entiendo");
 }
 
 let link = "";

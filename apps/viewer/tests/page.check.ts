@@ -14,7 +14,7 @@ const phone = await browser.phone();
 const open = (path: string): Promise<Tab> => phone.open(`${base}/${path}`);
 
 async function cover(): Promise<void> {
-  for (const [lang, words] of [["es", "Elijan un sitio"], ["en", "Choose a place"]] as const) {
+  for (const [lang, words] of [["es", "Elige un sitio"], ["en", "Choose a place"]] as const) {
     const tab = await open(`?lang=${lang}`);
     await tab.until("document.querySelectorAll('#places a').length > 0");
     assert.equal(await tab.read("document.getElementById('status').textContent"), words);

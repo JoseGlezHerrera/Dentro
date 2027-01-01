@@ -91,7 +91,7 @@ test("records, sends and says that the app can be closed", async () => {
   await submit();
   expect(asked).toEqual(["POST /places"]);
   expect(told).toEqual([["send", VIDEO, KEY, "La cocina", false]]);
-  expect(page.text()).toContain("Pueden salir de la aplicación");
+  expect(page.text()).toContain("Puedes salir de la aplicación");
   going.progress.sent = 60_000_000;
   await flushPromises();
   expect(page.text()).toContain("60 de 240 MB");
@@ -108,7 +108,7 @@ test("asks before spending their mobile data, and can wait for a wifi", async ()
   await fill();
   await submit();
   expect(asked).toEqual([]);
-  expect(page.text()).toContain("Están usando los datos del móvil, y el vídeo ocupa 240 MB");
+  expect(page.text()).toContain("Estás usando los datos del móvil, y el vídeo ocupa 240 MB");
   going.progress.wifi = true;
   await press("Esperar a tener wifi");
   expect(told).toEqual([["send", VIDEO, KEY, "La cocina", true]]);

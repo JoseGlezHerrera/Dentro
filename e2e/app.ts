@@ -26,7 +26,7 @@ async function openCamera(from: Leg): Promise<void> {
   await phone.walk({ ...from, seconds: 0.3, turning: 0 });
   await page.touch("Grabar el sitio");
   page.close();
-  await until("the camera opens", 10, () => phone.screen().some(({ words }) => words.startsWith("Pónganse en una esquina")));
+  await until("the camera opens", 10, () => phone.screen().some(({ words }) => words.startsWith("Ponte en una esquina")));
   await phone.touch("Empezar a grabar");
 }
 /** From the end of the recording until the video is on its way. */
@@ -35,7 +35,7 @@ async function send(taken: string, title: string): Promise<void> {
   await page.until(taken);
   await page.write("title", title);
   await page.write("code", address.split("#")[1]!);
-  await page.touch("Lo entendemos");
+  await page.touch("Lo entiendo");
   await page.touch("Subir el vídeo");
   await page.until("Subiendo el vídeo");
 }
