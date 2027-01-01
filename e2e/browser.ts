@@ -5,7 +5,7 @@
  * Graphics run in software, so this needs no graphics card and says nothing about speed.
  */
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -21,10 +21,11 @@ export class Browser {
   private last = 0;
   private readonly process: ChildProcess;
   private readonly socket: WebSocket;
+  private readonly profile: string;
   readonly folder: string;
 
-  private constructor(process: ChildProcess, socket: WebSocket, folder: string) {
-    [this.process, this.socket, this.folder] = [process, socket, folder];
+  private constructor(process: ChildProcess, socket: WebSocket, folder: string, profile: string) {
+    [this.process, this.socket, this.folder, this.profile] = [process, socket, folder, profile];
     socket.onmessage = ({ data }) => {
       const message = JSON.parse(data as string) as Reply;
       if (message["id"]) this.waiting.get(message["id"])?.(message);
@@ -37,8 +38,9 @@ export class Browser {
     mkdirSync(folder, { recursive: true });
     const [program = "chromium", ...before] = (process.env["BROWSER"] ?? "chromium").split(" ");
     const port = 9300 + (process.pid % 500);
+    const profile = `/tmp/dentro-check-${port}`;
     const child = spawn(program, [
-      ...before, "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=/tmp/dentro-check-${port}`,
+      ...before, "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
       "--accept-lang=es-ES", // the checks look for the Spanish words, and the browser in CI comes in English
       "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-first-run", "--mute-audio", "about:blank",
     ], { stdio: "ignore" }); // prettier-ignore
@@ -47,7 +49,7 @@ export class Browser {
         const { webSocketDebuggerUrl } = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()) as Reply;
         const socket = new WebSocket(webSocketDebuggerUrl as string);
         await new Promise((resolve, reject) => ([socket.onopen, socket.onerror] = [resolve, reject]));
-        return new Browser(child, socket, folder);
+        return new Browser(child, socket, folder, profile);
       } catch {
         await sleep(250);
       }
@@ -78,8 +80,12 @@ export class Browser {
   }
 
   async close(): Promise<void> {
+    const gone = new Promise((resolve) => this.process.once("exit", resolve));
     await this.send("Browser.close").catch(() => {});
+    await Promise.race([gone, sleep(5000)]); // it writes its profile as it leaves
     this.process.kill();
+    // A hundred megabytes, and on many computers that folder lives in memory.
+    rmSync(this.profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
