@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/JoseGlezHerrera/Dentro/actions/workflows/ci.yml"><img src="https://github.com/JoseGlezHerrera/Dentro/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <!-- TODO(Play): cuando la app esté publicada, poner aquí la insignia oficial «Disponible en Google Play» enlazada a su ficha -->
+  <!-- TODO(Play): cuando la app esté publicada, poner aquí la insignia oficial «Disponible en Google Play» enlazada a su ficha, y crear una release: es lo que avisa a quien pulsó Watch -->
 </p>
 
 <p align="center">
@@ -105,21 +105,16 @@ De un vídeo de dos minutos a una escena de *gaussian splatting* que un móvil d
 ```mermaid
 flowchart LR
     app["<b>App de Android</b><br/>Vue · Kotlin · CameraX"]
+    worker["<b>Ordenador con gráfica</b><br/>Python · Podman<br/>ffmpeg · COLMAP · Brush"]
     subgraph ue["Nube, en la Unión Europea"]
         api["<b>API y cola</b><br/>FastAPI · PostgreSQL"]
         store[("<b>Almacén</b><br/>vídeos y sitios")]
-    end
-    subgraph pc["Ordenador con gráfica, sin puertos abiertos"]
-        worker["<b>Worker</b><br/>Python · Podman"]
-        gpu["ffmpeg → COLMAP → Brush"]
     end
     viewer["<b>Visor</b><br/>Three.js · Spark"]
     app -->|crea el sitio| api
     app -->|sube el vídeo por partes| store
     worker -->|¿hay trabajo?| api
-    store -->|vídeo| worker
-    worker <--> gpu
-    worker -->|sitio en 3D| store
+    worker <-->|baja el vídeo, sube el sitio| store
     api -->|enlace| viewer
     store -->|sitio en 3D| viewer
 ```

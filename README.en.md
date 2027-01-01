@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/JoseGlezHerrera/Dentro/actions/workflows/ci.yml"><img src="https://github.com/JoseGlezHerrera/Dentro/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <!-- TODO(Play): once the app is published, put the official "Get it on Google Play" badge here, linked to its page -->
+  <!-- TODO(Play): once the app is published, put the official "Get it on Google Play" badge here, linked to its page, and create a release: it is what tells those who pressed Watch -->
 </p>
 
 <p align="center">
@@ -107,21 +107,16 @@ From a two-minute video to a Gaussian splatting scene that a mid-range phone mov
 ```mermaid
 flowchart LR
     app["<b>Android app</b><br/>Vue · Kotlin · CameraX"]
+    worker["<b>Computer with a graphics card</b><br/>Python · Podman<br/>ffmpeg · COLMAP · Brush"]
     subgraph eu["Cloud, in the European Union"]
         api["<b>API and queue</b><br/>FastAPI · PostgreSQL"]
         store[("<b>Storage</b><br/>videos and places")]
-    end
-    subgraph pc["Computer with a graphics card, no open ports"]
-        worker["<b>Worker</b><br/>Python · Podman"]
-        gpu["ffmpeg → COLMAP → Brush"]
     end
     viewer["<b>Viewer</b><br/>Three.js · Spark"]
     app -->|creates the place| api
     app -->|uploads the video in parts| store
     worker -->|any work?| api
-    store -->|video| worker
-    worker <--> gpu
-    worker -->|3D place| store
+    worker <-->|takes the video, leaves the place| store
     api -->|link| viewer
     store -->|3D place| viewer
 ```
