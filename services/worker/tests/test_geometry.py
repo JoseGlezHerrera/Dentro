@@ -59,7 +59,9 @@ class ShiftTest(unittest.TestCase):
                     first.append(a[some])
                     second.append(b[some])
         axes = [1, 0] if lying else [0, 1]
-        return geometry.shift(np.array(pairs), np.array(first)[..., axes], np.array(second)[..., axes], guess, int(lying))
+        return geometry.shift(
+            np.array(pairs), np.array(first)[..., axes], np.array(second)[..., axes], guess, int(lying)
+        )
 
     def test_tells_walking_from_turning_on_the_spot_without_knowing_the_lens(self):
         rng = np.random.default_rng(3)
