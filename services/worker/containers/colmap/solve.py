@@ -92,7 +92,8 @@ def shift(database: Path) -> float | None:
             pairs.append((i, j))
             a.append(where[i][some[:, 0]])
             b.append(where[j][some[:, 1]])
-    return geometry.shift(np.array(pairs), np.array(a), np.array(b), camera.mean_focal_length() / side)
+    short = 0 if camera.width < camera.height else 1
+    return geometry.shift(np.array(pairs), np.array(a), np.array(b), camera.mean_focal_length() / side, short)
 
 
 def drop_strays(model) -> int:

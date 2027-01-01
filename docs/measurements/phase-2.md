@@ -36,7 +36,7 @@ Now the pictures are asked, before there are any positions. To somebody who turn
 who walks, what is near moves more than what is far. So the turn between each two pictures is undone, and what is left
 is measured in thousandths of the long side of the picture. The answer is what a quarter of the pictures exceed with
 three others, so that a wrong match decides nothing. The lens is not known, because phones crop the picture to steady it:
-several are tried, and what counts is whether turning explains everything with any of them. It takes a second or two.
+several are tried, and what counts is whether turning explains everything with any of them. It takes a few seconds.
 
 | 29 recordings | Left after turning |
 | --- | --- |
@@ -47,6 +47,20 @@ several are tried, and what counts is whether turning explains everything with a
 
 A real phone is no noisier than the pretend one. In the corners of the living room the Galaxy A35 turned up to 45° moving
 less than 5 cm, and nine out of ten of those pairs of pictures were under 3.4 ‰.
+
+**The middle of the lens is not known either.** When the app began to ask the camera for 16:9 (see below), `e2e/app.sh`
+published a recording made on the spot. Everything fits if the pretend phone cuts that picture from one edge of a 4:3
+one, instead of from its middle, and then turning no longer looks like turning. Android asks for the middle, so real
+phones should not do it, but nothing was checking. Now three places are tried for the middle of the lens: where it
+should be, and where a cut from either edge leaves it.
+
+| | Before | Now |
+| --- | --- | --- |
+| Four recordings that never left the spot | 5.9 to 6.8 ‰, not noticed | **1.0 to 1.3 ‰, refused** |
+| The same with the app as it was, one recording | 1.0 ‰ | |
+| A virtual room, 40 cm from its middle, right on the limit | 9.7 ‰ | 5.0 ‰ |
+| A virtual room, walking 1.2 m from its middle | 15.7 ‰ | 14.6 ‰ |
+| Seven of real places | 37.1 to 83.2 ‰ | 36.9 to 83.2 ‰ |
 
 In between is who turns holding the phone away from the body. The path that a pretend phone really followed is known, so
 the positions that the solver found can be checked. It made the same three laps of a virtual room, 55 seconds each:

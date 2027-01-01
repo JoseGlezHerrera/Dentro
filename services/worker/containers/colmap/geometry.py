@@ -14,6 +14,9 @@ import numpy as np
 MIN_TURN_RATIO = 0.02
 # Lenses to try, compared with the one that is supposed. The virtual phone's comes out as 1.0, and a Galaxy A35's as 1.2.
 LENSES = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.35, 1.5, 1.75, 2.0)
+# How far the middle of the lens may be from the middle of the picture along its short side, in long sides. Phones cut a 4:3
+# picture to the shape of a video, 16:9. From its middle that leaves it at 0, and from one of its edges at 0.094.
+MIDDLES = (0.0, -0.094, 0.094)
 # With fewer pictures than this that share anything, there is nothing to tell from.
 FEWEST = 8
 
@@ -139,7 +142,7 @@ def leftover(a: np.ndarray, b: np.ndarray, lens: float) -> np.ndarray:
     return np.median(off, axis=1)
 
 
-def shift(pairs: np.ndarray, a: np.ndarray, b: np.ndarray, lens: float) -> float | None:
+def shift(pairs: np.ndarray, a: np.ndarray, b: np.ndarray, lens: float, short: int = 0) -> float | None:
     """How much things move in the pictures besides turning, in thousandths of the long side. None if there is no telling.
 
     To somebody who turns on the spot everything turns at once. To somebody who walks, what is near moves more than what is
@@ -147,16 +150,18 @@ def shift(pairs: np.ndarray, a: np.ndarray, b: np.ndarray, lens: float) -> float
     solver finds some all the same, and they mean nothing.
 
     `pairs` (N x 2) says which pictures, and `a` and `b` where the same things are in each. `lens` is only a guess, because
-    phones crop the picture to steady it: what counts is whether there is any lens with which turning explains it all.
+    phones crop the picture to steady it, and not always from its middle: what counts is whether there is any lens, and any
+    place for its middle along the `short` side (0 across, 1 down), with which turning explains it all.
     """
     pictures = np.unique(pairs)
     if len(pictures) < FEWEST:
         return None
 
-    def unexplained(lens: float) -> float:
-        left = leftover(a, b, lens)
+    def unexplained(lens: float, middle: float) -> float:
+        aside = np.array([middle, 0.0] if short == 0 else [0.0, middle])
+        left = leftover(a - aside, b - aside, lens)
         # A wrong match can spoil one pair, so a picture says what it says with three others.
         each = [np.sort(left[(pairs == picture).any(axis=1)])[-3:][0] for picture in pictures]
         return float(np.percentile(each, 75))
 
-    return 1000 * min(unexplained(lens * times) for times in LENSES)
+    return 1000 * min(unexplained(lens * times, middle) for times in LENSES for middle in MIDDLES)

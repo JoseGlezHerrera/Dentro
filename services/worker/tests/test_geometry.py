@@ -38,17 +38,17 @@ def room(rng, count=60):
 class ShiftTest(unittest.TestCase):
     LENS = 0.9  # what the pictures are taken with, which nobody tells
 
-    def pictures(self, rotations, centers, points):
+    def pictures(self, rotations, centers, points, middle):
         """What each camera sees of the room, as a phone held upright: where in the picture, and whether it is there."""
         rng = np.random.default_rng(5)
         for rotation, center in zip(rotations, centers, strict=True):
             x, y, z = ((points - center) @ rotation.T).T
-            where = self.LENS * np.column_stack([x, y]) / z[:, None] + rng.normal(0, 3e-4, (len(z), 2))
+            where = self.LENS * np.column_stack([x, y]) / z[:, None] + [middle, 0] + rng.normal(0, 3e-4, (len(z), 2))
             yield where, (z > 0.3) & (abs(where) < [9 / 32, 1 / 2]).all(axis=1)
 
-    def shift(self, rotations, centers, points, guess=0.75):
+    def shift(self, rotations, centers, points, guess=0.75, middle=0.0, lying=False):
         rng = np.random.default_rng(6)
-        seen = list(self.pictures(rotations, centers, points))
+        seen = list(self.pictures(rotations, centers, points, middle))
         pairs, first, second = [], [], []
         for i, (a, in_a) in enumerate(seen):
             for j, (b, in_b) in enumerate(seen[i + 1 : i + 6], i + 1):
@@ -58,7 +58,8 @@ class ShiftTest(unittest.TestCase):
                     pairs.append((i, j))
                     first.append(a[some])
                     second.append(b[some])
-        return geometry.shift(np.array(pairs), np.array(first), np.array(second), guess)
+        axes = [1, 0] if lying else [0, 1]
+        return geometry.shift(np.array(pairs), np.array(first)[..., axes], np.array(second)[..., axes], guess, int(lying))
 
     def test_tells_walking_from_turning_on_the_spot_without_knowing_the_lens(self):
         rng = np.random.default_rng(3)
@@ -67,6 +68,15 @@ class ShiftTest(unittest.TestCase):
         for guess in (0.6, 0.9, 1.3):
             self.assertGreater(self.shift(rotations, centers, points, guess), 20)
             self.assertLess(self.shift(rotations, spot, points, guess), 4)
+
+    def test_a_picture_cut_from_one_of_its_edges_does_not_hide_the_turn(self):
+        # The pretend phone makes a 16:9 video out of the top of a 4:3 picture, and turning looked like a walk.
+        rng = np.random.default_rng(3)
+        rotations, centers, points = room(rng)
+        spot = np.array([0.3, 1.5, 0.2]) + rng.normal(0, 0.01, centers.shape)
+        for middle, lying in ((-0.094, False), (0.094, False), (0.094, True)):
+            self.assertLess(self.shift(rotations, spot, points, middle=middle, lying=lying), 4)
+            self.assertGreater(self.shift(rotations, centers, points, middle=middle, lying=lying), 20)
 
     def test_standing_still_for_most_of_it_does_not_hide_the_turn(self):
         # While nothing moves any lens will do, and taking the wrong one made the turn look like a walk.

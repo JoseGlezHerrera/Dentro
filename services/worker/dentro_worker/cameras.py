@@ -12,7 +12,7 @@ from .settings import SOLVER_IMAGE
 
 GOOD, USABLE = 0.9, 0.7
 # How much things move in the picture besides turning, in thousandths of its long side: under 2.5 for somebody who turns on
-# the spot, and over 15 for everybody who has walked so far. See docs/measurements/phase-2.md.
+# the spot, and over 14 for everybody who has walked so far. See docs/measurements/phase-2.md.
 LEAST_SHIFT = 5.0
 MAX_IMAGE_SIDE = 1920
 OVERLAP, KEY_EVERY = 12, 6
