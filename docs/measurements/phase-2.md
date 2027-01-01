@@ -156,6 +156,25 @@ guide's own log says about it:
 - **The notice never came.** The phone had not been allowed to notify, and the app promised it all the same. Now it
   only promises it when it can.
 
+## The same light in every picture
+
+The same recording of a living room, trained twice for 30,000 steps: as it was, and after
+[evening out its light](../adr/0011-the-same-light-in-every-picture.md). Its pictures differ by 1.95 stops. One of every
+ten was kept out of training, and both are compared with the real picture *in its own light*. Brush's own figures, 29.5
+and 32.9 dB, cannot be compared with each other: each one is judged against different pictures.
+
+| 29 pictures that training never saw | As it was | Evened out |
+| --- | --- | --- |
+| Closeness to the real picture | 29.76 dB | **30.92 dB** |
+| The same, after giving the first one the best brightness for each picture | 30.28 dB | **30.92 dB** |
+| Pictures in which it is closer, against that second figure | 8 | **21** |
+| Splats | 1,134,842 | **779,467** |
+| Training | 8.1 min | **6.6 min** |
+| The new step | | 38 s, on the processor |
+
+The dark stains on the walls and the floor are gone. Where it is worse, it is by 2.2 dB at most. This room had an even light to begin
+with: a yard with a dark shed, which is what this is for, has not been tried yet.
+
 ## Still to be measured on the Galaxy A35
 
 - How the scene compares with one of the same place from the phone's own camera app.

@@ -20,7 +20,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "d
 MEASUREMENTS = DATA / "measurements"
 
 VIDEO_IMAGE = "localhost/dentro-video:9.0.3"
-SOLVER_IMAGE = "localhost/dentro-colmap:4.2.1"
+SOLVER_IMAGE = os.environ.get("DENTRO_SOLVER_IMAGE") or "localhost/dentro-colmap:4.2.1"
 GPU_IMAGE = os.environ.get("DENTRO_GPU_IMAGE") or "localhost/dentro-gpu:1"
 
 # "brush" trains on the graphics card. "points" only paints COLMAP's points, for machines without one.

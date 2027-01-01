@@ -12,10 +12,10 @@ trap 'rm -rf "$work"' EXIT
 solver() {
   podman run --rm -i --network=none --read-only --cap-drop=all --security-opt=label=disable --tmpfs=/dev/shm \
     --env=PYTHONPATH=/opt/solver:/tests --env=OPENBLAS_NUM_THREADS=1 --volume="$PWD/tests:/tests:ro" \
-    --volume="$work:/data:ro" --entrypoint=python localhost/dentro-colmap:4.2.1 "$@"
+    --volume="$work:/data:ro" --entrypoint=python "${DENTRO_SOLVER_IMAGE:-localhost/dentro-colmap:4.2.1}" "$@"
 }
 
-geometry() { solver /tests/test_geometry.py && solver /tests/test_solve.py; }
+geometry() { solver /tests/test_geometry.py && solver /tests/test_light.py && solver /tests/test_solve.py; }
 pipeline() { python3 -B tests/test_pipeline.py; }
 runner() { python3 -B tests/test_runner.py; }
 viewer() { npm run --silent check --prefix "$apps/viewer" && npm run --silent test --prefix "$apps/viewer"; }

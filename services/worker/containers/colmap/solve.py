@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import geometry
+import light
 import numpy as np
 import pycolmap
 
@@ -192,7 +193,9 @@ def write_dataset(model, args: argparse.Namespace) -> dict:
     ]
     fov_y = 2 * np.degrees(np.arctan2(camera.height / 2, camera.focal_length_y))
     (args.out / "cameras.json").write_text(json.dumps({"fovY": round(float(fov_y), 3), "frames": frames}))
-    return {"scale_is_estimated": placed.scale_is_estimated, "fov_y": round(float(fov_y), 2)}
+    evened = light.even_out(clean, dataset, args.threads)
+    log(f"between pictures, the light changes by {evened['light_stops']} stops{': evened out' if evened['light_evened'] else ''}")
+    return {"scale_is_estimated": placed.scale_is_estimated, "fov_y": round(float(fov_y), 2)} | evened
 
 
 def main() -> int:
