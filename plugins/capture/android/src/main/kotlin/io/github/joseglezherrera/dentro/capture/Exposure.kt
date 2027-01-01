@@ -10,9 +10,9 @@ class Exposure {
         private set
     private var since: Long? = null
 
-    /** [settled] is whether the camera is happy with the light it has. Tells whether [locked] has changed. */
+    /** [settled] is whether the camera is happy with the light it has, and there is enough. Tells whether [locked] has changed. */
     fun sees(at: Long, brightness: Float, settled: Boolean): Boolean {
-        val change = if (locked) brightness !in 50f..200f else settled && brightness in 55f..195f
+        val change = if (locked) brightness !in 30f..200f else settled && brightness in 38f..195f
         if (!change) {
             since = null
             return false

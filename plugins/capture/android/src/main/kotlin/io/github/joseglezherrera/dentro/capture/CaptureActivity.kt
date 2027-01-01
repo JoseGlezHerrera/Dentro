@@ -31,6 +31,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.camera2.Camera2Config
 import androidx.camera.camera2.interop.applyCamera2InteropAsync
 import androidx.camera.camera2.interop.camera2Interop
+import androidx.camera.core.AspectRatio
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
@@ -91,6 +92,7 @@ class CaptureActivity : AppCompatActivity(), SensorEventListener {
     private var iso: Int? = null
     private var settled = false
     private var said: Say? = null
+    private var noted = -1L
     @Volatile private var looked = 0L
 
     /** The language of the page that opened the camera, which may not be the phone's. */
@@ -142,14 +144,15 @@ class CaptureActivity : AppCompatActivity(), SensorEventListener {
         try {
             onlyTheBackOne()
             val provider = ProcessCameraProvider.awaitInstance(this)
-            val preview = Preview.Builder().build().apply { surfaceProvider = views.preview.surfaceProvider }
+            // A Galaxy A35 cannot give three streams at once, so the preview and the video share one. Unless both ask for the
+            // shape of the video, that one is 1440 x 1080, and the best video that fits in it is 720p.
+            val wide = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+            val preview = Preview.Builder().setResolutionSelector(wide.build()).build()
+            preview.surfaceProvider = views.preview.surfaceProvider
             val back = provider.getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA)
             val video = VideoCapture.withOutput(recorder(back))
-            val small = ResolutionSelector.Builder()
-                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-                .setResolutionStrategy(ResolutionStrategy(Size(640, 360), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
-                .build()
-            val analysis = ImageAnalysis.Builder().setResolutionSelector(small).build().apply { setAnalyzer(eyes, ::analyse) }
+            val small = wide.setResolutionStrategy(ResolutionStrategy(Size(640, 360), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+            val analysis = ImageAnalysis.Builder().setResolutionSelector(small.build()).build().apply { setAnalyzer(eyes, ::analyse) }
             val session = SessionConfig.Builder(preview, video, analysis).camera2Interop {
                 setRepeatingCaptureCallback(screen, watcher)
             }
@@ -159,6 +162,7 @@ class CaptureActivity : AppCompatActivity(), SensorEventListener {
             camera = provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, session.build())
             this.video = video
             trouble = null
+            Log.d(TAG, "It records at ${video.resolutionInfo?.resolution} and looks at ${analysis.resolutionInfo?.resolution}")
         } catch (error: Exception) {
             Log.e(TAG, "The camera could not be opened", error)
             trouble = R.string.capture_no_camera
@@ -169,7 +173,7 @@ class CaptureActivity : AppCompatActivity(), SensorEventListener {
     /** HEVC takes half the space for the same picture, and half the upload. Only a phone with a chip for it keeps up. */
     private fun recorder(back: CameraInfo): Recorder {
         val quality = QualitySelector.from(Quality.FHD, FallbackStrategy.higherQualityOrLowerThan(Quality.FHD))
-        val recorder = Recorder.Builder().setQualitySelector(quality)
+        val recorder = Recorder.Builder().setQualitySelector(quality).setAspectRatio(AspectRatio.RATIO_16_9)
         val compact = Recorder.getVideoCapabilities(back, MediaFormat.MIMETYPE_VIDEO_HEVC)
         if (compact?.isQualitySupported(Quality.FHD, DynamicRange.SDR) == true && hasChipFor(MediaFormat.MIMETYPE_VIDEO_HEVC)) {
             recorder.setVideoMimeType(MediaFormat.MIMETYPE_VIDEO_HEVC).setTargetVideoEncodingBitRate(10_000_000)
@@ -204,14 +208,15 @@ class CaptureActivity : AppCompatActivity(), SensorEventListener {
 
     private fun sees(at: Long, look: Look) {
         this.look = look
-        gloomy = look.brightness < 45
+        gloomy = gloomy(look.brightness, iso)
         guide?.sees(at, look, iso)
-        if (guide != null && exposure.sees(at, look.brightness, settled)) hold(exposure.locked)
+        if (guide != null && exposure.sees(at, look.brightness, settled && !gloomy)) hold(exposure.locked)
         show()
     }
 
     /** The colour of the light is settled once, at the beginning. The exposure can move again if it has to. */
     private fun hold(locked: Boolean) {
+        Log.d(TAG, "The exposure ${if (locked) "stays as it is" else "can move"}, with brightness ${look.brightness} and ISO $iso")
         camera?.cameraControl?.applyCamera2InteropAsync {
             setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, locked)
             setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, true)
@@ -308,11 +313,12 @@ class CaptureActivity : AppCompatActivity(), SensorEventListener {
         views.clock.text = String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
         views.lap.text = words.getString(R.string.capture_lap, min(guide.lap, 2) + 1)
         val says = guide.says
-        if (says != said) {
-            feel(says)
-            Log.d(TAG, "At $seconds s: $says, with brightness ${look.brightness}, detail ${look.detail} and ISO $iso")
+        if (says != said) feel(says)
+        if (says != said || seconds != noted) {
+            Log.d(TAG, "At $seconds s: $says, with brightness ${look.brightness}, detail ${look.detail}, ISO $iso and pitch ${aim.pitch}")
         }
         said = says
+        noted = seconds
         write(if (now - started > LONGEST - 30_000 && says >= Say.LEFT) R.string.capture_ending else TEXTS.getValue(says))
     }
 

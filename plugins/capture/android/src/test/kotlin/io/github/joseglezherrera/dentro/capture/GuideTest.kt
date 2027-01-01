@@ -73,7 +73,7 @@ class GuideTest {
     @Test
     fun `it says what is wrong with what the camera sees`() {
         fun told(change: Walk.() -> Unit) = Walk().go(2.0, turning = 5f).apply(change).go(3.0, turning = 5f).guide.says
-        assertEquals(Say.DARK, told { look = Look(30f, 0.4f) })
+        assertEquals(Say.DARK, told { look = Look(20f, 0.4f) })
         assertEquals(Say.DARK, told { iso = 3200 })
         assertEquals(Say.BARE, told { look = Look(150f, 0.1f) })
         assertEquals(Say.UPRIGHT, told { roll = 90f })
@@ -111,6 +111,23 @@ class GuideTest {
         repeat(20) { walk.go(5.0, turning = if (it % 2 == 0) 15f else -15f) }
         assertEquals(3, walk.guide.lap)
         assertEquals(Say.DONE, walk.guide.says)
+    }
+
+    @Test
+    fun `how much the camera amplifies the light says it better than the picture`() {
+        assertFalse(gloomy(40f, iso = 600))
+        assertTrue(gloomy(47f, iso = 2121))
+        assertTrue(gloomy(20f, iso = 600))
+        assertTrue(gloomy(40f, iso = null))
+    }
+
+    @Test
+    fun `time in the dark does not finish anything`() {
+        val walk = Walk()
+        walk.look = Look(20f, 0.5f)
+        walk.go(120.0, turning = 5f)
+        assertEquals(0, walk.guide.lap)
+        assertEquals(Say.DARK, walk.guide.says)
     }
 
     @Test
@@ -204,11 +221,11 @@ class ExposureTest {
         assertFalse(exposure.locked)
         pass(2000, 3000, 120f, settled = true)
         assertTrue(exposure.locked)
-        pass(3000, 6000, 80f, settled = true)
+        pass(3000, 6000, 40f, settled = true) // a dark corner of a room with its lamps on
         assertTrue(exposure.locked)
-        pass(6000, 7000, 30f, settled = true)
+        pass(6000, 7000, 20f, settled = true)
         assertFalse(exposure.locked)
-        pass(7000, 12_000, 30f, settled = true) // too dark for the camera to do any better
+        pass(7000, 12_000, 20f, settled = true) // too dark for the camera to do any better
         assertFalse(exposure.locked)
         pass(12_000, 13_000, 110f, settled = true)
         assertTrue(exposure.locked)

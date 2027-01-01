@@ -59,6 +59,8 @@ class Guide(private val start: Long) {
         if (!hurried && upright && !dark.on) {
             val band = if (aim.pitch < -18) 1 else if (aim.pitch > 15) 2 else 0
             if (rings[band].see(aim.yaw) && band == lap) news = at
+        } else {
+            news += passed // what cannot count as seen does not use up the patience
         }
         if (lap < 3 && (rings[lap].share >= COMPLETE || at - news > PATIENCE)) {
             do lap++ while (lap < 3 && rings[lap].share >= COMPLETE)
@@ -72,7 +74,7 @@ class Guide(private val start: Long) {
         val passed = at - looked
         looked = at
         this.iso = iso
-        val gloomy = look.brightness < 45 || (iso ?: 0) >= 1600
+        val gloomy = gloomy(look.brightness, iso)
         val empty = look.detail < 0.2f && !fast.on && !gloomy
         if (gloomy) wasDark += passed
         if (empty) wasBare += passed
@@ -118,6 +120,12 @@ class Guide(private val start: Long) {
         const val PATIENCE = 25_000
     }
 }
+
+/**
+ * Whether there is too little light. How much the camera amplifies it says it best: with the exposure still, a dark corner
+ * of a room with its lamps on is at 40, and comes out well.
+ */
+internal fun gloomy(brightness: Float, iso: Int?): Boolean = if (iso == null) brightness < 45 else brightness < 30 || iso >= 1600
 
 /**
  * How fast the phone can turn, in degrees per second, before the frames blur. With little light the camera needs longer
