@@ -38,12 +38,12 @@ private class Walk {
 class GuideTest {
     @Test
     fun `three slow laps are all it asks for`() {
-        val walk = Walk().go(40.0, turning = 9f)
+        val walk = Walk().go(34.0, turning = 9f)
         assertEquals(1, walk.guide.lap)
         walk.pitch = -30f
-        walk.go(40.0, turning = 9f)
+        walk.go(34.0, turning = 9f)
         walk.pitch = 30f
-        walk.go(40.0, turning = 9f)
+        walk.go(34.0, turning = 9f)
         assertEquals(listOf(Say.AHEAD, Say.DOWN, Say.UP, Say.DONE), walk.told)
         assertFalse(walk.guide.tooSoon(walk.at))
         assertNull(walk.guide.doubt(walk.at))
@@ -108,8 +108,29 @@ class GuideTest {
     @Test
     fun `a place that does not go all the way round is not a dead end`() {
         val walk = Walk()
-        repeat(20) { walk.go(5.0, turning = if (it % 2 == 0) 15f else -15f) }
+        for (pitch in listOf(0f, -30f, 30f)) {
+            walk.pitch = pitch
+            repeat(8) { walk.go(5.0, turning = if (it % 2 == 0) 15f else -15f) }
+        }
         assertEquals(3, walk.guide.lap)
+        assertEquals(Say.DONE, walk.guide.says)
+    }
+
+    @Test
+    fun `it does not say that everything is done if the phone never pointed up`() {
+        val walk = Walk().apply { pitch = -16f }.go(45.0, turning = 9f) // as in the first recording of a whole yard
+        walk.pitch = -20f
+        walk.go(4.0, turning = 9f)
+        assertEquals(Say.LOWER, walk.guide.says)
+        walk.go(60.0, turning = 9f)
+        assertEquals(1, walk.guide.lap)
+        walk.pitch = -30f
+        walk.go(45.0, turning = 9f)
+        assertEquals(2, walk.guide.lap)
+        walk.go(60.0, turning = 9f)
+        assertEquals(Say.RAISE, walk.guide.says)
+        walk.pitch = 20f
+        walk.go(45.0, turning = 9f)
         assertEquals(Say.DONE, walk.guide.says)
     }
 

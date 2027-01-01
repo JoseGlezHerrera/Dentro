@@ -31,8 +31,8 @@ class Guide(private val start: Long) {
     private val fast = Steady(300)
     private val tilted = Steady(1000)
     private val bare = Steady(1200)
-    private val low = Steady(2000)
-    private val high = Steady(2000)
+    private val low = Steady(2500)
+    private val high = Steady(2500)
 
     private var speed = 0f
     private var iso: Int? = null
@@ -53,15 +53,14 @@ class Guide(private val start: Long) {
         val upright = abs(aim.pitch) > 60 || abs(aim.roll) < 35
         fast.update(at, hurried)
         tilted.update(at, !upright)
-        low.update(at, lap == 0 && aim.pitch < -28)
-        high.update(at, lap == 0 && aim.pitch > 28)
+        low.update(at, lap < 3 && aim.pitch < TILTS[lap].start)
+        high.update(at, lap < 3 && aim.pitch > TILTS[lap].endInclusive)
 
-        if (!hurried && upright && !dark.on) {
-            val band = if (aim.pitch < -18) 1 else if (aim.pitch > 15) 2 else 0
-            if (rings[band].see(aim.yaw) && band == lap) news = at
-        } else {
-            news += passed // what cannot count as seen does not use up the patience
-        }
+        val band = if (aim.pitch < -22) 1 else if (aim.pitch > 12) 2 else 0
+        val counts = !hurried && upright && !dark.on
+        val new = counts && rings[band].see(aim.yaw)
+        // What cannot count for this lap does not use up the patience: nobody has gone round looking up if they never looked up.
+        if (!counts || band != lap) news += passed else if (new) news = at
         if (lap < 3 && (rings[lap].share >= COMPLETE || at - news > PATIENCE)) {
             do lap++ while (lap < 3 && rings[lap].share >= COMPLETE)
             news = at
@@ -88,7 +87,11 @@ class Guide(private val start: Long) {
         if (fast.on) return Say.SLOWER
         if (tilted.on) return Say.UPRIGHT
         // Looking down or up, what fills the picture is the floor or the ceiling, and moving away does not help.
-        if (bare.on) return listOf(Say.BARE, Say.RAISE, Say.LOWER)[lap]
+        if (bare.on) {
+            if (lap == 0) return Say.BARE
+            if (aim.pitch < -35) return Say.RAISE
+            if (aim.pitch > 25) return Say.LOWER
+        }
         if (low.on) return Say.RAISE
         if (high.on) return Say.LOWER
         // Most of the lap is there and nothing new has come up for a while: point at what is missing.
@@ -118,6 +121,8 @@ class Guide(private val start: Long) {
         const val MOST = 0.6f
         /** Not every place goes all the way round: after this long without anything new, the lap is over. */
         const val PATIENCE = 25_000
+        /** How far down and up the phone can point in each lap. Somebody who was not told spent the three of them at 20 degrees down. */
+        val TILTS = listOf(-28f..28f, -90f..-25f, 15f..90f)
     }
 }
 

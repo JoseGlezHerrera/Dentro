@@ -17,7 +17,7 @@
     <string name="capture_ahead">Camina de lado, apuntando al frente</string>
     <string name="capture_down">Otra vuelta, apuntando un poco hacia abajo</string>
     <string name="capture_up">Y otra más, apuntando un poco hacia arriba</string>
-    <string name="capture_done">Ya está todo. Pulsa para terminar</string>
+    <string name="capture_done">Si has pasado por todo el sitio, pulsa para terminar</string>
     <string name="capture_ending">Ve terminando: quedan menos de 30 segundos</string>
     <string name="capture_lap">Vuelta %1$d de 3</string>
 

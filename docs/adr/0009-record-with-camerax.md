@@ -39,6 +39,7 @@ What it says, and where the numbers come from:
 | More slowly | Over 30° per second indoors, up to 60° in the sun | In recordings from the A35, frames were 1.2 times blurrier between 20 and 30° per second indoors, and 1.3 times between 30 and 40. Outdoors nothing changed up to 60 |
 | Too dark | Brightness under 45 of 255, or ISO 1600 | The good indoor recordings were between 65 and 172 |
 | Only wall can be seen | Under 20 % of the picture has edges | Of 540 frames, the solver placed 4 of 20 below that, and more than 8 of every 10 above 30 % |
+| Point a little lower, or higher | More than 2.5 seconds away from what the lap asks for: 25° down, or 15° up | The first recording of a whole yard spent the three laps at 20° down, and was told that everything was done. Now a lap only counts while the phone points its way |
 | This side is missing | 60 % of the lap is there, and six seconds go by without anything new | Three laps: ahead, down and up. The first good recording of a living room looked 42° down, and lost its beams |
 
 ## Consequences

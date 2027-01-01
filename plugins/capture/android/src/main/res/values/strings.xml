@@ -17,7 +17,7 @@
     <string name="capture_ahead">Walk sideways, pointing straight ahead</string>
     <string name="capture_down">Go round again, pointing slightly down</string>
     <string name="capture_up">And once more, pointing slightly up</string>
-    <string name="capture_done">That is everything. Press to finish</string>
+    <string name="capture_done">If you have been all round the place, press to finish</string>
     <string name="capture_ending">Start finishing: less than 30 seconds left</string>
     <string name="capture_lap">Round %1$d of 3</string>
 

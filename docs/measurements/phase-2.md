@@ -150,7 +150,8 @@ guide's own log says about it:
 - **The three laps were the same lap.** The phone pointed 15° down in the first, 20° in the second and 22° in the third,
   the one that asks for a little *up*. It had asked to "look" up, which can be done with the eyes; now it says "point".
 - **"That is everything" was not true.** The third lap ended after 25 s without seeing anything new, with nothing
-  recorded upwards.
+  recorded upwards. Now a lap only counts while the phone points its way, and the app no longer says that it is
+  everything: it knows where the phone has pointed, and not where the person has been.
 - **The exposure let go six times**, going from the dark shed to the white walls and back.
 - **The notice never came.** The phone had not been allowed to notify, and the app promised it all the same. Now it
   only promises it when it can.
