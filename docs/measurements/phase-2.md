@@ -1,7 +1,7 @@
 # Phase 2 results
 
-Everything here was measured on 2026-12-31 on the desktop or on a pretend phone. The Galaxy A35 has not run the app yet:
-the last section says what is still to be measured on it.
+Measured on 2026-12-31 on the desktop or on a pretend phone, except for the first recordings of the app on a Galaxy A35,
+which are from the night after. The last section says what is still to be measured on it.
 
 ## How the phone should record
 
@@ -97,9 +97,29 @@ On a pretend phone with Android 17 and a line of 40 Mbit/s, which `e2e/app.sh` r
 
 The app takes 1.6 MB as it would be handed out. The web pages grew from 47 to 51 kB, compressed.
 
+## The app on a Galaxy A35
+
+Recordings of 18 to 35 seconds, indoors with lamps on, in the small hours of 2027-01-01 (SM-A356B, Android 17). None was sent.
+
+**The first one came out in 720p.** This phone cannot give three streams of pictures at once, so CameraX shares one of
+them between the screen and the video. The screen asked for 4:3 and the video for 16:9, the shared stream became
+1440×1080, and the video cut out of it was smaller than what had been asked for. Now both ask for 16:9.
+
+| | Before | After |
+| --- | --- | --- |
+| Video | HEVC, 720×1280 | **HEVC, 1080×1920 at 30 fps and 10 Mbit/s** |
+| Frames lost | 0 of 836 | **0 of 660**, and none took longer than 33.4 ms |
+| The worker's first step | | Accepts it in 6 s, and keeps its brightness |
+
+- **The laps went on in the dark.** Time waiting for a side to appear counted as patience, and would have ended in "That
+  is everything" with nothing seen. Time in the dark, moving too fast or with the phone lying down no longer counts.
+- **The exposure stays locked**, but under lamps it let go five times in 11 s. With wider limits it let go twice in 18 s,
+  while panning from a lamp to a dark corner.
+- The image appears 2.2 to 2.8 s after allowing the camera. After the four recordings the battery had gone from 25.2 to
+  27.9 °C.
+
 ## Still to be measured on the Galaxy A35
 
-- Whether it records HEVC in 1080p without dropping frames, which the pretend phone cannot do, and how the scene compares
-  with one from its own camera app.
-- Whether the exposure stays locked, and whether the warnings come when they should: light, speed and bare walls.
+- A whole recording by daylight: how the scene compares with one from the phone's own camera app, and whether the
+  warnings come when they should.
 - An upload on its own 4G with the screen off, and how warm the phone gets after three minutes of recording.
