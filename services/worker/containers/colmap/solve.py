@@ -190,6 +190,7 @@ def write_dataset(model, args: argparse.Namespace) -> dict:
             "name": image.name,
             "p": [round(float(v), 4) for v in center],
             "q": [round(float(v), 5) for v in geometry.viewer_quaternion(rotation)],
+            "points": image.num_points3D,
         }
         for image, rotation, center in zip(images, rotations, centers, strict=True)
     ]

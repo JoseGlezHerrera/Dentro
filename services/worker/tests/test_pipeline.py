@@ -294,8 +294,15 @@ class TrainTest(unittest.TestCase):
 class PublishTest(unittest.TestCase):
     def test_the_page_knows_where_pictures_were_lost(self):
         walk = [{"name": f"{n:05}.jpg", "p": [n, 0, 0], "q": [0, 0, 0, 1]} for n in (1, 2, 5, 6)]
-        frames = publish.with_losses(walk, ["00000.jpg", "00003.jpg", "00004.jpg", "00007.jpg"])
+        frames = publish.walk_to_show(walk, ["00000.jpg", "00003.jpg", "00004.jpg", "00007.jpg"])
         self.assertEqual([frame.get("lost", False) for frame in frames], [False, False, True, False])
+        self.assertFalse(any("poor" in frame for frame in frames))  # places made before the points were counted
+
+    def test_the_page_knows_what_did_not_come_out_well(self):
+        walk = [{"name": f"{n:05}.jpg", "p": [n, 0, 0], "q": [0, 0, 0, 1], "points": p} for n, p in enumerate((900, 1000, 260, 280, 40, 2000, 1500))]
+        frames = publish.walk_to_show(walk, [])
+        self.assertEqual([n for n, frame in enumerate(frames) if frame.get("poor")], [2, 4])
+        self.assertEqual(set(frames[0]), {"p", "q"})
 
     def test_the_sky_is_kept_apart_from_what_surrounds_the_walk(self):
         points = [(0, 1, 0), (12, 1, 0), (0, 900, 0), (5, 2, -9)]

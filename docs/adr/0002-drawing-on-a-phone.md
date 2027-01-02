@@ -46,9 +46,9 @@ way, and none of them needed a faster phone.
 - **All the pixels when nothing moves.** While the view moves, a phone draws as many pixels as it can keep up with. When it
   stops, which is when people look at things, it draws one picture with all that the screen has, and then it rests.
 
-With less lost on the way, the version for phones goes from 250,000 to 350,000 splats: 4.7 MB. By the speeds measured at
-250,000 and at 500,000, the A35 should draw it at about 36 frames per second while moving. That has not been measured yet,
-and if it falls under 33 the page lowers the pixels by itself.
+With less lost on the way, the version for phones goes from 250,000 to 350,000 splats: 4.7 MB. In the first 40 seconds of
+the yard's tour the A35 draws it at 44 frames per second, with the page choosing the pixels: see
+[the measurements](../measurements/phase-2.md#the-page-on-a-galaxy-a35). Under 33 the page lowers the pixels by itself.
 
 36 pictures of a yard that training never saw, drawn by the page's engine at the phone's size:
 

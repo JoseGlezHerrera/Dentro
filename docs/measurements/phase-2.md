@@ -263,8 +263,77 @@ were not done at the end, 12 had been seen from close, but always from the same 
 walk played back, in its last 54 seconds the app would have asked for something during 14, always within 2.5 m, and it
 would have said that it was over during the other 40. In the real one it never got to say it.
 
+## A tour that looks like a video
+
+The same yard, drawn without the page. "Likeness" is LPIPS, a distance that imitates the eye: lower is better.
+
+**From where it was recorded, it looks almost like the recording.** For the second row, eight groups of five pictures in a row were
+kept out of training, which is harder than leaving out one of every eight:
+
+| 1,500,000 splats, seen from | Closeness | Likeness |
+| --- | --- | --- |
+| The 328 pictures it was trained with | 29.8 dB | 0.16 |
+| The 40 it never saw | 24.7 dB | 0.27 |
+
+**How many matched points a picture has says how it will come out.** In the 328 of above, next to a typical picture of the place:
+
+| Points | Pictures | Likeness | Over 0.25 |
+| --- | --- | --- | --- |
+| Under 10 % | 33 | 0.28 | 45 % |
+| 10 to 30 % | 22 | 0.23 | 41 % |
+| 30 to 50 % | 26 | 0.19 | 12 % |
+| 50 to 100 % | 74 | 0.16 | 7 % |
+| More | 173 | 0.12 | none |
+
+The same order holds in the building (a rank correlation of -0.83) and in the living room (-0.55), and only just in Berlin (-0.18).
+
+**The tour, before and after [showing only what came out well](../adr/0014-show-what-came-out-well.md).** Views evenly spread over the
+whole tour, 48 in the yard and 36 in the others, with the version for phones. "Smears" are views with hardly any detail. Detail also
+grows because the floor is no longer there, so it says what people see, not that the place is better:
+
+| | Seconds | Cuts | From the nearest picture, half under | Fine detail | Smears |
+| --- | --- | --- | --- | --- | --- |
+| Yard | 111 → 72 | 7 → 5 | 0.10 → 0.08 m, 4.5 → 3.0° | +25 % | 4 → 0 % |
+| Living room | 54 → 22 | 0 → 1 | 0.04 → 0.04 m, 4.3 → 1.4° | +22 % | 33 → 0 % |
+| Garden | 105 → 111 | 0 → 1 | 0.43 → 0.15 m, 5.5 → 3.2° | +9 % | none |
+| Car | 40 → 37 | 0 → 1 | 0.19 → 0.12 m, 4.4 → 2.4° | +26 % | 3 → 0 % |
+| Berlin | 125 → 163 | 0 → 2 | 0.24 → 0.20 m, 10.0 → 6.3° | +4 % | none |
+
+Closer to the recording is also closer to the hand that held the phone. Nineteen moments out of twenty are within 2.3 cm of the
+average of their second in the yard, where it was 1.5, and within 3.7 cm in the living room, where it was 1.7.
+
+**What did not repair the place.** Each row is a training of 15,000 steps, judged by the 40 pictures it never saw. One run of each,
+so a tenth of a decibel means nothing:
+
+| | Closeness | Detail | Likeness |
+| --- | --- | --- | --- |
+| As it is done today | 24.56 dB | 13, 26 and 39 % | 0.284 |
+| With 164 more views, drawn beside the walk and cleaned by Fixer at a strength of 50 | 24.68 dB | 13, 26 and 40 % | 0.288 |
+| The same at 120 | 24.64 dB | 13, 26 and 41 % | 0.291 |
+| Without the 32 most blurred pictures | 24.42 dB | 12, 25 and 38 % | 0.281 |
+| Without shine | 24.29 dB | 13, 25 and 39 % | 0.291 |
+| Brush's `mip` way of drawing | 24.52 dB | 12, 26 and 39 % | 0.285 |
+| Three times the decay of opacity | 24.58 dB | 13, 27 and 40 % | 0.281 |
+| 600,000 splats | 24.18 dB | 11, 23 and 36 % | 0.319 |
+
+Cleaning the drawn views themselves, without training again, does not help either: 24.73 dB at 50 and 24.16 at its usual strength,
+250, against 24.65. Bending of the picture while the phone turns is not the reason: it leaves under 0.05 pixels.
+
+## The page on a Galaxy A35
+
+The published page on 2027-01-02, in Samsung Internet, through wifi: the first seconds of the tour of the yard, with
+349,823 splats, from two seconds after they are on show. The screen gives 60 frames per second at most. One run of each.
+
+| Pixels for each one of the page | Seconds | Frames per second | Slowest 5 % |
+| --- | --- | --- | --- |
+| As the page chooses, between 1.5 and 2.5 | 40 | **44** | 23 |
+| Always 1.5 | 40 | 55 | 29 |
+| All that the screen has, 2.8 | 20 | 20 | 11 |
+
+The last row is only for the picture drawn when the view stops: one takes about 50 ms. The phone did not report any heat.
+The rest of the tour was not measured.
+
 ## Still to be measured on the Galaxy A35
 
-- Its speed with 350,000 splats, and while it draws with all its pixels.
 - How the scene compares with one of the same place from the phone's own camera app.
 - An upload on its own 4G with the screen off, and how warm the phone gets after three minutes of recording.

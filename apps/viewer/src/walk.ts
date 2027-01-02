@@ -8,12 +8,15 @@ export interface Frame {
   q: Quat;
   /** The pictures taken right before this one found no place, so nobody knows what there is on the way here. */
   lost?: boolean;
+  /** What is seen from here did not come out well. Visitors may go and look, but a tour does not take them. */
+  poor?: boolean;
 }
 
 export interface Stop {
   p: Vec3;
   yaw: number;
   pitch: number;
+  poor?: boolean;
 }
 
 export interface Walk {
@@ -29,11 +32,14 @@ export interface Walk {
 }
 
 const SPACING = 0.05;
-const SMOOTHING_FRAMES = 4;
+const SMOOTHING_FRAMES = 2; // pictures. More would cut the corners, and a view looks worse the further it is from the recorded ones
 const MAX_LOOP_GAP = 1.2;
 const NEAR_VIEW = 0.6; // metres between two views, with each radian counting for half a metre, that need no cut
 const TOUR_SPEED = 0.45; // metres per second
 const TOUR_TURN = 0.45; // radians per second; faster makes people dizzy
+const FLOOR = -0.7; // radians, 40 degrees: a view tilted further down than this shows little more than the floor
+const SHORTEST = 4; // seconds: a tour neither leaves out less than this nor shows less than this between two cuts
+const LEAST_SHOWN = 0.33; // share of its time that a tour has to keep, or it leaves out less
 const IN_SIGHT = 0.9; // cosine of the angle around the middle of the view
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -93,7 +99,7 @@ export function buildWalk(frames: Frame[]): Walk {
   for (const [i, start] of [0, ...starts].entries()) {
     if (i > 0) cuts.push(stops.length);
     const end = starts[i];
-    stops.push(...follow(raw.slice(start, end), looks.slice(start, end), closed));
+    stops.push(...follow(frames.slice(start, end), looks.slice(start, end), closed));
   }
   return {
     stops,
@@ -106,8 +112,8 @@ export function buildWalk(frames: Frame[]): Walk {
 }
 
 /** Evenly spaced stops along a stretch of the walk. */
-function follow(raw: Vec3[], looks: Vec3[], closed: boolean): Stop[] {
-  const points = smooth(raw, closed);
+function follow(frames: Frame[], looks: Vec3[], closed: boolean): Stop[] {
+  const points = smooth(frames.map((frame) => frame.p), closed);
   const views = smooth(looks, closed);
   if (closed) {
     points.push(points[0]!);
@@ -116,11 +122,11 @@ function follow(raw: Vec3[], looks: Vec3[], closed: boolean): Stop[] {
 
   const stops: Stop[] = [];
   let carried = 0;
-  const add = (p: Vec3, view: Vec3): void => {
+  const add = (p: Vec3, view: Vec3, { poor }: Frame): void => {
     const size = Math.hypot(...view) || 1;
-    stops.push({ p, yaw: Math.atan2(-view[0], -view[2]), pitch: Math.asin(view[1] / size) });
+    stops.push({ p, yaw: Math.atan2(-view[0], -view[2]), pitch: Math.asin(view[1] / size), ...(poor && { poor }) });
   };
-  add(points[0]!, views[0]!);
+  add(points[0]!, views[0]!, frames[0]!);
   for (let i = 1; i < points.length; i++) {
     const [a, b, va, vb] = [points[i - 1]!, points[i]!, views[i - 1]!, views[i]!];
     const step = distance(a, b);
@@ -130,11 +136,65 @@ function follow(raw: Vec3[], looks: Vec3[], closed: boolean): Stop[] {
       add(
         [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)],
         [mix(va[0], vb[0], t), mix(va[1], vb[1], t), mix(va[2], vb[2], t)],
+        frames[i % frames.length]!,
       );
     }
     carried -= step;
   }
   return stops;
+}
+
+/**
+ * The part of the walk worth showing to somebody who only looks: without the floor, and without what came out badly.
+ * If that is most of it, the floor comes back, and if it is still too much, everything.
+ */
+export function bestOf(walk: Walk): Walk {
+  const good = walk.stops.map((stop) => !stop.poor);
+  return only(walk, good.map((fine, i) => fine && walk.stops[i]!.pitch > FLOOR)) ?? only(walk, good) ?? walk;
+}
+
+/** The walk without the stretches that are not worth it, unless that leaves out nothing or too much. */
+function only(walk: Walk, worth: boolean[]): Walk | undefined {
+  // Somebody who turns in front of a wall hardly moves, so what counts is how long the tour would take.
+  const reached = [0];
+  for (let i = 1; i < walk.stops.length; i++) reached.push(reached[i - 1]! + secondsBetween(walk, i - 1, i));
+  const lasts = (from: number, to: number): number => reached[Math.min(to, worth.length - 1)]! - reached[from]!;
+  // First goes what would be over in a moment, and then whatever would be left out for a moment comes back.
+  for (const kind of [true, false]) {
+    for (const [from, to] of runs(worth, kind)) if (lasts(from, to) < SHORTEST) worth.fill(!kind, from, to);
+  }
+  const stops = walk.stops.filter((_, i) => worth[i]);
+  const shown = runs(worth, true).reduce((sum, run) => sum + lasts(...run), 0);
+  if (stops.length === walk.stops.length || shown < LEAST_SHOWN * reached.at(-1)!) return undefined;
+
+  const cuts: number[] = [];
+  let kept = 0;
+  worth.forEach((shown, i) => {
+    if (!shown) return;
+    if (kept > 0 && (!worth[i - 1] || walk.cuts.includes(i))) cuts.push(kept);
+    kept += 1;
+  });
+  const closed = walk.closed && worth[0]! && worth.at(-1)!;
+  return { ...walk, stops, cuts, closed, length: (stops.length - 1) * walk.spacing };
+}
+
+/** How long a tour takes from one stop to the next. */
+function secondsBetween({ stops, spacing, cuts }: Walk, from: number, to: number): number {
+  const [a, b] = [stops[from]!, stops[to]!];
+  if (cuts.includes(to)) return 0;
+  return Math.max(spacing / TOUR_SPEED, Math.hypot(turn(a.yaw, b.yaw), b.pitch - a.pitch) / TOUR_TURN);
+}
+
+/** Where the values are this one without a break, as the first place and the one after the last. */
+function runs(values: boolean[], kind: boolean): [number, number][] {
+  const found: [number, number][] = [];
+  values.forEach((value, i) => {
+    if (value !== kind) return;
+    const last = found.at(-1);
+    if (last?.[1] === i) last[1] = i + 1;
+    else found.push([i, i + 1]);
+  });
+  return found;
 }
 
 /** Between which stops somebody is after walking this many metres. Loops when closed, turns back when not. */
@@ -170,12 +230,18 @@ export function viewAt(walk: Walk, metres: number): Stop {
 
 /** Where a tour gets to after this time: a stroll that slows down wherever the view turns. */
 export function stroll(walk: Walk, metres: number, seconds: number): number {
-  const stride = TOUR_SPEED * seconds;
+  let stride = TOUR_SPEED * seconds;
   if (isCut(walk, metres, metres + stride)) return metres + stride;
-  const [now, next] = [viewAt(walk, metres), viewAt(walk, metres + stride)];
-  const turned = Math.hypot(turn(now.yaw, next.yaw), next.pitch - now.pitch);
+  const now = viewAt(walk, metres);
   const allowed = TOUR_TURN * seconds;
-  return metres + (turned > allowed ? (stride * allowed) / turned : stride);
+  // Most of a turn may be at the beginning of the stride, so a shorter one is looked at again.
+  for (let tries = 0; tries < 4; tries++) {
+    const next = viewAt(walk, metres + stride);
+    const turned = Math.hypot(turn(now.yaw, next.yaw), next.pitch - now.pitch);
+    if (turned <= allowed) break;
+    stride *= allowed / turned;
+  }
+  return metres + stride;
 }
 
 /** The stop to enter by: the one that has most of the walk ahead, and so shows most of the place. */

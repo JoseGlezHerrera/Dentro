@@ -39,10 +39,11 @@ flowchart LR
 - **Every video is a hostile file.** It is only opened in rootless containers with no network, and with limits on processor, memory and time. [Decision 4](adr/0004-uploads-are-hostile.md)
 - **Links instead of accounts.** Keys travel behind the `#`, and the database only holds their digests: a stolen copy opens nothing. [Decision 5](adr/0005-links-instead-of-accounts.md)
 - **Get in first, improve later.** A 1 MB version opens the door, and the good one takes its place without stopping the tour. [Decision 8](adr/0008-enter-with-a-light-version.md)
+- **A tour that only shows what came out well.** The worker knows which corners were hardly recorded, and the tour cuts past them instead of showing smears. An AI that repairs pictures was tried first, and the figures said no. [Decision 14](adr/0014-show-what-came-out-well.md)
 - **It can tell when somebody records by turning on the spot.** It is the most natural way to record a room, and the one that comes out worst. The pictures give it away, before it costs a quarter of an hour of graphics card. [Measurements](measurements/phase-2.md#turning-on-the-spot)
 - **Tests that walk.** A pretend phone goes round a virtual room, loses its network and its app half way through the upload, and there still has to be a place to walk into at the end. [How it is tested](#checks)
 
-The [thirteen design decisions](adr) tell which options were turned down, and why.
+The [fourteen design decisions](adr) tell which options were turned down, and why.
 
 ## Try it on one computer
 

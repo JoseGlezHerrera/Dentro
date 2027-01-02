@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import statistics
 import struct
 from collections.abc import Callable
 from pathlib import Path
@@ -20,6 +21,7 @@ MIN_OPACITY = 0.02
 LIGHT = 100_000  # up to these splats, a version is only for the first seconds: it goes without changing shine
 ROAM_RADIUS = 0.8  # metres a visitor may stray from the recorded walk
 NEAR = 10.0  # metres around the walk where floaters are looked for
+FEW = 0.3  # next to a typical picture of the place, the points matched in one that will not come out well
 VERTICES = re.compile(rb"element vertex (\d+)")
 
 Polish = Callable[[Path, Path, Path, int, int], None]
@@ -91,12 +93,18 @@ def versions(sizes: tuple[int, ...], total: int) -> list[int]:
     return [*{label(size): size for size in sorted(min(size, total) for size in sizes)}.values()]
 
 
-def with_losses(frames: list[dict], missing: list[str]) -> list[dict]:
-    """The walk for the page. It has to know where pictures are missing, to cut there instead of going through a wall."""
+def walk_to_show(frames: list[dict], missing: list[str]) -> list[dict]:
+    """The walk for the page. It has to know where pictures are missing, to cut there instead of going through a wall.
+
+    And where the place did not come out well, so as not to take anybody there: what few other pictures saw, because it
+    was too close, too bare or seen in passing, is what the trainer makes up.
+    """
+    few = FEW * statistics.median(frame.get("points", 0) for frame in frames)
     shown = []
     for before, frame in zip([None, *frames], frames, strict=False):
         lost = before is not None and any(before["name"] < name < frame["name"] for name in missing)
-        shown.append({"p": frame["p"], "q": frame["q"]} | ({"lost": True} if lost else {}))
+        poor = frame.get("points", few) < few
+        shown.append({"p": frame["p"], "q": frame["q"]} | ({"lost": True} if lost else {}) | ({"poor": True} if poor else {}))
     return shown
 
 
@@ -146,7 +154,7 @@ def publish(
     shutil.rmtree(work)
 
     missing = json.loads(cameras.with_name("report.json").read_text())["missing"]
-    frames = with_losses(walk["frames"], missing)
+    frames = walk_to_show(walk["frames"], missing)
     images = cameras.parent / "dataset" / "images"
     shown = look(min(images.iterdir()))
     scene = {"name": name, "title": title, "fovY": walk["fovY"], "aspect": round(shown["width"] / shown["height"], 4)}

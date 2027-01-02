@@ -1,6 +1,6 @@
 import { MathUtils } from "three";
 
-import { entrance, isCut, keepInside, nearestStop, stroll, turn, viewAt, type Vec3, type Walk } from "./walk.ts";
+import { bestOf, entrance, isCut, keepInside, nearestStop, stroll, turn, viewAt, type Vec3, type Walk } from "./walk.ts";
 
 const WALK_SPEED = 1.0; // metres per second
 const EASING = 5; // per second
@@ -21,19 +21,21 @@ export class Visitor {
   private along = 0;
   private aim: { yaw: number; pitch: number };
   private readonly walk: Walk;
+  private readonly tour: Walk;
   private readonly radius: number;
 
   constructor(walk: Walk, radius: number) {
     this.walk = walk;
+    this.tour = bestOf(walk);
     this.radius = radius;
-    const start = viewAt(walk, entrance(walk) * walk.spacing);
+    const start = viewAt(this.tour, entrance(this.tour) * walk.spacing);
     this.position = [...start.p];
     [this.yaw, this.pitch] = [start.yaw, start.pitch];
     this.aim = { yaw: this.yaw, pitch: this.pitch };
   }
 
   startTour(): void {
-    this.along = nearestStop(this.walk, this.position, this.yaw) * this.walk.spacing;
+    this.along = nearestStop(this.tour, this.position, this.yaw) * this.tour.spacing;
     this.touring = true;
   }
 
@@ -46,18 +48,18 @@ export class Visitor {
   step(seconds: number): void {
     const ease = 1 - Math.exp(-EASING * seconds);
     let goal = this.position;
-    const next = this.touring ? stroll(this.walk, this.along, seconds) : this.along;
-    this.leaving = this.touring && isCut(this.walk, this.along, next);
+    const next = this.touring ? stroll(this.tour, this.along, seconds) : this.along;
+    this.leaving = this.touring && isCut(this.tour, this.along, next);
     this.left = this.leaving ? this.left + seconds : 0;
     if (this.leaving && this.left < FADE) return;
     if (this.leaving) {
-      const view = viewAt(this.walk, next);
+      const view = viewAt(this.tour, next);
       [this.position, this.yaw, this.pitch] = [[...view.p], view.yaw, view.pitch];
       [this.leaving, this.left] = [false, 0];
     }
     if (this.touring) {
       this.along = next;
-      const view = viewAt(this.walk, this.along);
+      const view = viewAt(this.tour, this.along);
       this.aim = { yaw: view.yaw, pitch: view.pitch };
       goal = view.p;
     } else {

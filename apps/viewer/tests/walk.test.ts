@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Visitor } from "../src/visitor.ts";
-import { buildWalk, entrance, forward, isCut, keepInside, nearestStop, stroll, turn, viewAt, type Frame, type Quat, type Vec3 } from "../src/walk.ts";
+import { bestOf, buildWalk, entrance, forward, isCut, keepInside, nearestStop, stroll, turn, viewAt, type Frame, type Quat, type Vec3 } from "../src/walk.ts";
 
 const facing = (yaw: number, pitch = 0): Quat => {
   const [cy, sy, cp, sp] = [Math.cos(yaw / 2), Math.sin(yaw / 2), Math.cos(pitch / 2), Math.sin(pitch / 2)];
@@ -81,7 +81,7 @@ test("a tour strolls along a corridor and slows down to turn a corner", () => {
   while (along < walk.length) {
     const next = stroll(walk, along, 1 / 30);
     const turned = Math.abs(turn(viewAt(walk, along).yaw, viewAt(walk, next).yaw)) * 30;
-    assert.ok(turned < 0.7, `turns at ${turned} radians per second`);
+    assert.ok(turned < 0.5, `turns at ${turned} radians per second`);
     assert.ok(next > along, "it never gets stuck");
     [slowest, along] = [Math.min(slowest, (next - along) * 30), next];
   }
@@ -141,4 +141,75 @@ test("where pictures were lost, the tour cuts instead of going through things", 
 test("a picture lost on the way needs no cut if the next one is close", () => {
   const frames = corridor(6).map((frame, i): Frame => (i === 20 ? { ...frame, lost: true } : frame));
   assert.deepEqual(buildWalk(frames).cuts, []);
+});
+
+/** A corridor with what somebody did between 4 and 7 of its 10 metres. */
+const halfway = (change: (frame: Frame) => Frame): Frame[] =>
+  Array.from({ length: 101 }, (_, i): Frame => {
+    const frame: Frame = { p: [0, 1.4, -i / 10], q: facing(0) };
+    return i >= 40 && i <= 70 ? change(frame) : frame;
+  });
+
+test("a tour leaves out the floor and what came out badly, but visitors can still go there", () => {
+  for (const change of [(f: Frame) => ({ ...f, q: facing(0, -1) }), (f: Frame) => ({ ...f, poor: true })]) {
+    const walk = buildWalk(halfway(change));
+    const tour = bestOf(walk);
+    assert.equal(tour.cuts.length, 1);
+    assert.ok(tour.stops.every((stop) => stop.p[2] > -4.3 || stop.p[2] < -6.7));
+    assert.ok(Math.min(...tour.stops.map((stop) => stop.pitch)) >= -0.7);
+    near(tour.length, walk.length - 3, 0.6);
+
+    const visitor = new Visitor(walk, 0.8);
+    visitor.startTour();
+    for (let s = 0; s < 30; s += 1 / 30) {
+      visitor.step(1 / 30);
+      const z = visitor.position[2];
+      assert.ok(z > -4.3 || z < -6.7, `the tour is at ${z}`);
+    }
+    near(keepInside(walk, [0, 1.4, -5.5], 0.8)[2], -5.5);
+  }
+});
+
+test("a tour does not cut for a moment, nor when little else would be left", () => {
+  const glance = halfway((frame) => (frame.p[2] > -4.9 ? { ...frame, poor: true } : frame));
+  const wholeFloor = corridor(6).map((frame): Frame => ({ ...frame, q: facing(0, -0.9) }));
+  for (const frames of [glance, wholeFloor]) {
+    const walk = buildWalk(frames);
+    assert.equal(bestOf(walk), walk);
+  }
+});
+
+test("turning in front of a wall that came out badly is left out, even if it takes few steps", () => {
+  const frames = Array.from({ length: 81 }, (_, i): Frame => {
+    const turning = i >= 30 && i < 50;
+    const walked = i < 30 ? i : turning ? 30 + (i - 30) / 20 : i - 19;
+    return { p: [0, 1.4, -walked / 10], q: facing(Math.min(Math.max(i - 30, 0), 20) * 0.15), ...(turning && { poor: true }) };
+  });
+  const walk = buildWalk(frames);
+  const tour = bestOf(walk);
+  assert.equal(tour.cuts.length, 1);
+  assert.ok(walk.length - tour.length < 1);
+  assert.ok(!tour.stops.some((stop) => stop.poor));
+});
+
+test("when most of a walk shows the floor, the tour only leaves out what came out badly", () => {
+  const frames = halfway((frame) => ({ ...frame, poor: true })).map((frame): Frame => ({ ...frame, q: facing(0, -0.9) }));
+  const tour = bestOf(buildWalk(frames));
+  assert.equal(tour.cuts.length, 1);
+  assert.ok(tour.stops.every((stop) => !stop.poor && stop.pitch < -0.7));
+});
+
+test("a tour keeps the cuts that the walk already had", () => {
+  const beyond = corridor(3).map((frame, i): Frame => ({ p: [4, 1.4, frame.p[2]], q: facing(2), ...(i === 0 && { lost: true }) }));
+  const tour = bestOf(buildWalk([...halfway((frame) => ({ ...frame, poor: true })), ...beyond]));
+  assert.equal(tour.cuts.length, 2);
+  assert.equal(tour.stops[tour.cuts[1]!]!.p[0], 4);
+  assert.equal(tour.stops[tour.cuts[1]! - 1]!.p[0], 0);
+});
+
+test("a lap that begins with the floor no longer ends where it began", () => {
+  const walk = buildWalk(lap().map((frame, i): Frame => (i < 20 ? { ...frame, poor: true } : frame)));
+  const tour = bestOf(walk);
+  assert.ok(walk.closed && !tour.closed);
+  assert.deepEqual(tour.cuts, []);
 });
