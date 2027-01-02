@@ -31,7 +31,7 @@ RECORDING = {
     "hdr", "lost", "not_a_video", "still", "too_few_frames", "too_large", "too_long", "too_short", "too_small",
 }  # fmt: skip
 # Finding floaters takes a graphics card. Without one, which only happens in checks, they stay.
-OPTIONS = Options(sizes=(80_000, 250_000, 1_000_000), formats=("sog",), floaters=SPLAT_GPU != "cpu")
+OPTIONS = Options(sizes=(80_000, 350_000, 1_000_000), formats=("sog",), floaters=SPLAT_GPU != "cpu")
 
 
 def say(message: str) -> None:

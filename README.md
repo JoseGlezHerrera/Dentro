@@ -53,7 +53,7 @@ Sirve para la casa de tus abuelos antes de venderla, para el piso que dejas, par
 </p>
 
 1. **Graba.** Un par de minutos caminando por el sitio. La app te guía mientras tanto («Más despacio», «Hay poca luz», «Falta este lado») y te dice cuándo puedes parar.
-2. **Comparte.** El vídeo se sube solo, aunque cierres la app, y el móvil te avisa cuando el sitio está listo: suele tardar entre 15 y 20 minutos. Entonces creas un enlace que dura un día, una semana, un mes o hasta que lo desactives.
+2. **Comparte.** El vídeo se sube solo, aunque cierres la app, y el móvil te avisa cuando el sitio está listo: suele tardar entre 20 y 25 minutos. Entonces creas un enlace que dura un día, una semana, un mes o hasta que lo desactives.
 3. **Entra.** Un botón para caminar, el dedo para mirar y un paseo automático para quien prefiera no tocar nada.
 
 <sub>Pantallas de la app con datos de ejemplo. La cocina es una habitación virtual, y el salón, una de las demostraciones.</sub>

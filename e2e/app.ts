@@ -97,7 +97,7 @@ assert.equal(videos(), "", "and not a moment longer");
 phone.shell("cmd statusbar expand-notifications");
 await sleep(1000);
 phone.photo("5-news");
-await phone.touch("«El piso virtual»");
+await phone.touch("Ya puedes entrar en «El piso virtual»");
 page = await phone.page();
 await page.until("Compartir");
 const key = await page.read<string>("location.hash.slice(1)");

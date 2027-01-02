@@ -15,6 +15,7 @@ body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color
   opacity: 0; transition: opacity 1.4s ease; touch-action: none; outline: none; cursor: grab;
 }
 #view.ready { opacity: 1; }
+#view.leaving { opacity: 0; }
 #view.dragging { cursor: grabbing; }
 
 #cover {
@@ -71,4 +72,4 @@ button {
   position: fixed; top: calc(0.5rem + env(safe-area-inset-top)); left: 0.5rem; padding: 0.4rem 0.6rem; border-radius: 0.5rem;
   background: rgb(0 0 0 / 0.7); font: 0.8125rem/1.35 ui-monospace, monospace; white-space: pre; pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) { #view, #cover, #hint { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #view, #cover, #hint { transition: none !important; } }

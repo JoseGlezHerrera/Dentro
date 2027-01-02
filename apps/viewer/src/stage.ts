@@ -7,12 +7,14 @@ import { element } from "./dom.ts";
 import { tiltRange, verticalAngle } from "./lens.ts";
 import { summarize } from "./meter.ts";
 import { download, finerVariant, type Place, type Variant } from "./place.ts";
-import { Visitor } from "./visitor.ts";
+import { Sharpness } from "./sharpness.ts";
+import { FADE, Visitor } from "./visitor.ts";
 import { buildWalk } from "./walk.ts";
 
-const PHONE_SPLATS = 250_000; // what a mid-range phone draws well
+const PHONE_SPLATS = 350_000; // what a mid-range phone draws well
 const SMOOTH_FPS = 50; // above it there is room for more detail than that
 const TRIAL_SECONDS = 4;
+const STILL_FRAMES = 12; // enough for the splats to be sorted for the last view
 
 export interface Visit {
   place: Place;
@@ -51,6 +53,8 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
   const canvas = element<HTMLCanvasElement>("view");
   const numberFrom = (key: string, fallback: number): number => Number(query.get(key)) || fallback;
   const pixelRatio = Math.min(devicePixelRatio, numberFrom("dpr", touch ? 1.5 : 2));
+  const fixed = !touch || query.has("dpr") || query.has("measure");
+  const sharpness = new Sharpness(pixelRatio, fixed ? pixelRatio : Math.min(devicePixelRatio, 3), !fixed);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(pixelRatio);
   const scene = new THREE.Scene();
@@ -66,11 +70,20 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
     camera.updateProjectionMatrix();
   };
   fit();
-  addEventListener("resize", fit);
+  let same = 0; // frames drawn since anything changed
+  addEventListener("resize", () => {
+    fit();
+    same = 0;
+  });
+  // A browser may throw away what was drawn while it was out of sight.
+  document.addEventListener("visibilitychange", () => (same = 0));
 
-  // Brush blends splats in order of depth while it trains. Spark's default, distance, looks up to 2 dB worse.
-  const maxStdDev = Math.sqrt(numberFrom("spread", touch ? 5 : 8));
-  scene.add(new SparkRenderer({ renderer, sortRadial: false, maxStdDev }));
+  // As Brush draws while it trains: in order of depth, and with every splat a third of a pixel wider. Spark's own way, by
+  // distance and making small splats fainter instead, looks up to 2 dB worse and loses a tenth of the detail.
+  const reach = Math.sqrt(numberFrom("spread", touch ? 5 : 8)); // how far from its middle each splat is drawn
+  const fullReach = fixed ? reach : Math.sqrt(8);
+  const spark = new SparkRenderer({ renderer, sortRadial: false, maxStdDev: reach, preBlurAmount: 0.3, blurAmount: 0 });
+  scene.add(spark);
   let splats = await mesh(variant, await bytes);
   const loadedAt = performance.now();
   scene.add(splats);
@@ -109,10 +122,11 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
     try {
       const detailed = await mesh(finer, await download(finer));
       scene.add(detailed);
+      same = -STILL_FRAMES; // both of them have to be drawn for a while
       await new Promise((resolve) => setTimeout(resolve, 250)); // drawn and sorted before the other one leaves
       scene.remove(splats);
       splats.dispose();
-      [splats, drawn] = [detailed, finer];
+      [splats, drawn, same] = [detailed, finer, 0];
       document.documentElement.dataset["splats"] = String(finer.splats);
     } catch (error) {
       console.warn("the detailed version did not load", error);
@@ -124,9 +138,21 @@ export async function enter({ place, variant, bytes, query, touch, onEntered, on
     const gap = now - last;
     last = now;
     visitor.step(Math.min(gap / 1000, 0.1));
+    if (visitor.leaving !== canvas.classList.contains("leaving")) {
+      canvas.style.transitionDuration = `${FADE}s`;
+      canvas.classList.toggle("leaving", visitor.leaving);
+    }
     camera.position.set(...visitor.position);
     camera.rotation.set(visitor.pitch, visitor.yaw, 0);
-    renderer.render(scene, camera);
+    const ratio = sharpness.next(now, gap, [...visitor.position, visitor.yaw, visitor.pitch]);
+    if (ratio !== renderer.getPixelRatio()) {
+      renderer.setPixelRatio(ratio);
+      same = 0;
+    }
+    spark.maxStdDev = sharpness.still ? fullReach : reach;
+    same = sharpness.still ? same + 1 : Math.min(same, 0);
+    // Nothing moves and it is already drawn: the phone rests. While it is being measured it goes on.
+    if (same <= STILL_FRAMES || !tried || seconds) renderer.render(scene, camera);
 
     // Splats are sorted off the main thread, so the first frames may still be empty.
     if (++shown === 4) {

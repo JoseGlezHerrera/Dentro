@@ -1,9 +1,10 @@
 import { MathUtils } from "three";
 
-import { entrance, keepInside, nearestStop, stroll, turn, viewAt, type Vec3, type Walk } from "./walk.ts";
+import { entrance, isCut, keepInside, nearestStop, stroll, turn, viewAt, type Vec3, type Walk } from "./walk.ts";
 
 const WALK_SPEED = 1.0; // metres per second
 const EASING = 5; // per second
+export const FADE = 0.3; // seconds that the view takes to go before a cut
 
 /** Somebody inside a place: where they are, where they look, and where they may go. */
 export class Visitor {
@@ -14,6 +15,9 @@ export class Visitor {
   walking = 0;
   tilt: [number, number] = [-1.2, 1.2];
   strafing = 0;
+  /** The tour is about to cut to somewhere else, and the view should go. */
+  leaving = false;
+  private left = 0;
   private along = 0;
   private aim: { yaw: number; pitch: number };
   private readonly walk: Walk;
@@ -42,8 +46,17 @@ export class Visitor {
   step(seconds: number): void {
     const ease = 1 - Math.exp(-EASING * seconds);
     let goal = this.position;
+    const next = this.touring ? stroll(this.walk, this.along, seconds) : this.along;
+    this.leaving = this.touring && isCut(this.walk, this.along, next);
+    this.left = this.leaving ? this.left + seconds : 0;
+    if (this.leaving && this.left < FADE) return;
+    if (this.leaving) {
+      const view = viewAt(this.walk, next);
+      [this.position, this.yaw, this.pitch] = [[...view.p], view.yaw, view.pitch];
+      [this.leaving, this.left] = [false, 0];
+    }
     if (this.touring) {
-      this.along = stroll(this.walk, this.along, seconds);
+      this.along = next;
       const view = viewAt(this.walk, this.along);
       this.aim = { yaw: view.yaw, pitch: view.pitch };
       goal = view.p;

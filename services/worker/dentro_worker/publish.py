@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import struct
+from collections.abc import Callable
 from pathlib import Path
 
 from . import sandbox
@@ -19,6 +21,8 @@ LIGHT = 100_000  # up to these splats, a version is only for the first seconds: 
 ROAM_RADIUS = 0.8  # metres a visitor may stray from the recorded walk
 NEAR = 10.0  # metres around the walk where floaters are looked for
 VERTICES = re.compile(rb"element vertex (\d+)")
+
+Polish = Callable[[Path, Path, Path, int, int], None]
 
 
 def count_splats(ply: Path) -> int:
@@ -87,11 +91,22 @@ def versions(sizes: tuple[int, ...], total: int) -> list[int]:
     return [*{label(size): size for size in sorted(min(size, total) for size in sizes)}.values()]
 
 
+def with_losses(frames: list[dict], missing: list[str]) -> list[dict]:
+    """The walk for the page. It has to know where pictures are missing, to cut there instead of going through a wall."""
+    shown = []
+    for before, frame in zip([None, *frames], frames, strict=False):
+        lost = before is not None and any(before["name"] < name < frame["name"] for name in missing)
+        shown.append({"p": frame["p"], "q": frame["q"]} | ({"lost": True} if lost else {}))
+    return shown
+
+
 def publish(
     ply: Path, cameras: Path, out: Path, log: Path, facts: dict, *,
     name: str, title: str, sizes: tuple[int, ...], formats: tuple[str, ...], floaters: bool,
-    credits: list[dict] | None = None,
+    polish: Polish, shine: int, credits: list[dict] | None = None, progress: Callable[[float], None] = lambda _: None,
 ) -> None:  # fmt: skip
+    """`polish` gets a trimmed scene, where to leave the better one, its log, and how many splats and how much shine it may
+    have. `shine` is how much the trained scene has: the degree of its harmonics."""
     sandbox.require(GPU_IMAGE)
     transform = Converter(ply.parent, out, log)
     work = out / "work"
@@ -108,22 +123,30 @@ def publish(
     total = count_splats(clean)
 
     variants = []
-    for size in versions(sizes, total):
+    wanted = versions(sizes, total)
+    for done, size in enumerate(wanted):
+        progress((done + 0.5) / (len(wanted) + 1))
         source = clean
         if size < total:
-            source = work / f"{size}.ply"
-            transform(label(size), "/out/work/clean.ply", f"/out/work/{size}.ply", "--decimate", size)
+            # Trimming joins splats that are close, and what comes out is a blurry copy. Training it a little more, with
+            # the same photos and without letting it grow, brings most of the detail back.
+            kept = 0 if size <= LIGHT else shine
+            plain = ["--filter-harmonics", kept] if kept < shine else []
+            transform(label(size), "/out/work/clean.ply", *plain, f"/out/work/{size}.ply", "--decimate", size)
+            better = work / f"{size}-polished"
+            better.mkdir()
+            polish(work / f"{size}.ply", better, log.with_name(f"{log.stem}-{label(size)}-polish.log"), size, kept)
+            source = work / f"{size}-clean.ply"
+            transform(f"{label(size)}-clean", f"/out/work/{better.name}/scene.ply", *filters, f"/out/work/{source.name}")
         splats = count_splats(source)
         for extension in formats:
             file = out / f"{label(size)}.{extension}"
-            plain = ["--filter-harmonics", 0] if size <= LIGHT and size < total else []
-            transform(f"{label(size)}-{extension}", f"/out/work/{source.name}", *plain, f"/out/{file.name}")
+            transform(f"{label(size)}-{extension}", f"/out/work/{source.name}", f"/out/{file.name}")
             variants.append({"file": file.name, "format": extension, "splats": splats, "bytes": file.stat().st_size})
-    for file in work.iterdir():
-        file.unlink()
-    work.rmdir()
+    shutil.rmtree(work)
 
-    frames = [{"p": frame["p"], "q": frame["q"]} for frame in walk["frames"]]
+    missing = json.loads(cameras.with_name("report.json").read_text())["missing"]
+    frames = with_losses(walk["frames"], missing)
     images = cameras.parent / "dataset" / "images"
     shown = look(min(images.iterdir()))
     scene = {"name": name, "title": title, "fovY": walk["fovY"], "aspect": round(shown["width"] / shown["height"], 4)}

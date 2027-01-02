@@ -285,8 +285,18 @@ class TrainTest(unittest.TestCase):
         self.assertEqual(command[command.index("--eval-every") + 1], 7001)
         self.assertNotIn("--eval-every", train.Brush.command(train.Recipe(), seed=1, evaluate=False))
 
+    def test_polishing_never_adds_splats(self):
+        command = train.Brush.polish_command(250_000, 1)
+        self.assertEqual(command[command.index("--max-splats") + 1], 250_000)
+        self.assertEqual(command[command.index("--growth-stop-iter") + 1], 0)
+
 
 class PublishTest(unittest.TestCase):
+    def test_the_page_knows_where_pictures_were_lost(self):
+        walk = [{"name": f"{n:05}.jpg", "p": [n, 0, 0], "q": [0, 0, 0, 1]} for n in (1, 2, 5, 6)]
+        frames = publish.with_losses(walk, ["00000.jpg", "00003.jpg", "00004.jpg", "00007.jpg"])
+        self.assertEqual([frame.get("lost", False) for frame in frames], [False, False, True, False])
+
     def test_the_sky_is_kept_apart_from_what_surrounds_the_walk(self):
         points = [(0, 1, 0), (12, 1, 0), (0, 900, 0), (5, 2, -9)]
         header = f"ply\nformat binary_little_endian 1.0\nelement vertex {len(points)}\n"

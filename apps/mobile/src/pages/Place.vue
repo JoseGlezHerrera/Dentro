@@ -13,7 +13,7 @@ import { startUpload, uploadOf, type Sending } from "../upload.ts";
 
 const ASK_EVERY = 5000;
 /** How much of the wait each step takes, so the bar moves at an even pace and never goes back. */
-const PACE: [Step, number][] = [["frames", 0.03], ["cameras", 0.17], ["train", 0.75], ["publish", 0.05]]; // prettier-ignore
+const PACE: [Step, number][] = [["frames", 0.06], ["cameras", 0.39], ["train", 0.3], ["publish", 0.25]]; // prettier-ignore
 
 const key = useRoute().hash.slice(1);
 const place = ref<PlaceState | null>(null);

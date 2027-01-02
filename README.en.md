@@ -55,7 +55,7 @@ It is for your grandparents' house before it is sold, for the flat you are movin
 </p>
 
 1. **Record.** A couple of minutes walking around the place. The app guides you as you go (“Slower”, “Too dark: turn the lights on”, “This side is missing”) and tells you when you have everything.
-2. **Share.** The video uploads by itself, even with the app closed, and your phone tells you when the place is ready: usually 15 to 20 minutes. Then you create a link that lasts a day, a week, a month or until you turn it off.
+2. **Share.** The video uploads by itself, even with the app closed, and your phone tells you when the place is ready: usually 20 to 25 minutes. Then you create a link that lasts a day, a week, a month or until you turn it off.
 3. **Step in.** One button to walk, a finger to look around, and an automatic tour for anyone who would rather not touch a thing.
 
 <sub>Screens of the app with sample data. The kitchen is a virtual room, and the living room is one of the demos.</sub>

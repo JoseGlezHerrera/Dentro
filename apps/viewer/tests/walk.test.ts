@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildWalk, entrance, forward, keepInside, nearestStop, stroll, turn, viewAt, type Frame, type Quat, type Vec3 } from "../src/walk.ts";
+import { Visitor } from "../src/visitor.ts";
+import { buildWalk, entrance, forward, isCut, keepInside, nearestStop, stroll, turn, viewAt, type Frame, type Quat, type Vec3 } from "../src/walk.ts";
 
 const facing = (yaw: number, pitch = 0): Quat => {
   const [cy, sy, cp, sp] = [Math.cos(yaw / 2), Math.sin(yaw / 2), Math.cos(pitch / 2), Math.sin(pitch / 2)];
@@ -109,4 +110,35 @@ test("a phone that never moved is still a place to stand", () => {
   assert.equal(stroll(walk, 0, 1), 0.45);
   assert.deepEqual(viewAt(walk, 3).p, [1, 1.5, 2]);
   assert.throws(() => buildWalk([]));
+});
+
+test("where pictures were lost, the tour cuts instead of going through things", () => {
+  const far = corridor(3).map((frame, i): Frame => ({ p: [4, 1.4, frame.p[2]], q: facing(2), ...(i === 0 && { lost: true }) }));
+  const walk = buildWalk([...corridor(3), ...far]);
+  assert.equal(walk.cuts.length, 1);
+  assert.equal(walk.closed, false);
+  assert.ok(walk.stops.every((stop) => stop.p[0] === 0 || stop.p[0] === 4), "nobody can stand where nothing was seen");
+
+  const visitor = new Visitor(walk, 0.8);
+  [visitor.position, visitor.yaw] = [[0, 1.4, -2], 0];
+  visitor.startTour();
+  let [waited, cuts] = [0, 0];
+  for (let s = 0; s < 20; s += 1 / 30) {
+    const before = visitor.position[0];
+    visitor.step(1 / 30);
+    assert.ok(visitor.position[0] === 0 || visitor.position[0] === 4, `in the middle of nowhere at ${s}`);
+    if (visitor.leaving) waited += 1 / 30;
+    if (visitor.position[0] === before) continue;
+    cuts += 1;
+    near(turn(visitor.yaw, visitor.position[0] === 4 ? 2 : 0), 0, 0.01);
+    assert.ok(waited > 0.2 && !visitor.leaving, "it cuts once nothing can be seen");
+  }
+  assert.ok(cuts > 0);
+  const edge = walk.cuts[0]! * walk.spacing;
+  assert.ok(isCut(walk, edge - 0.1, edge + 0.1) && isCut(walk, 2 * walk.length - edge - 0.1, 2 * walk.length - edge + 0.1));
+});
+
+test("a picture lost on the way needs no cut if the next one is close", () => {
+  const frames = corridor(6).map((frame, i): Frame => (i === 20 ? { ...frame, lost: true } : frame));
+  assert.deepEqual(buildWalk(frames).cuts, []);
 });

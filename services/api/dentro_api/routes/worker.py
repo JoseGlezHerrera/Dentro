@@ -75,6 +75,7 @@ class Failure(Held):
 class Frame(Strict):
     p: tuple[Number, Number, Number]
     q: tuple[Number, Number, Number, Number]
+    lost: bool = False  # the pictures right before this one found no place
 
 
 class Variant(OutputFile):
@@ -172,7 +173,7 @@ def done(job_id: UUID, body: Done, session: Database, storage: Files) -> None:
         if storage.size(folder(place.id) + variant.file) != variant.bytes:
             raise Problem(409, "missing_file", file=variant.file)
     job.state, job.leased_until = JobState.DONE, None
-    place.scene = body.scene.model_dump(mode="json")
+    place.scene = body.scene.model_dump(mode="json", exclude_defaults=True)
     place.scene_bytes = sum(variant.bytes for variant in body.scene.variants)
     place.problem = body.warning.model_dump(exclude_none=True) if body.warning else None
     place.status, place.finished_at = Status.READY, func.now()

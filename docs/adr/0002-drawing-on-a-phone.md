@@ -1,6 +1,6 @@
 # 2. Drawing on a phone
 
-Date: 2026-12-31. Status: accepted for phase 0.
+Date: 2026-12-31. Status: accepted. Made better on 2027-01-02: see the end.
 
 ## Context
 
@@ -32,3 +32,31 @@ real ones (PSNR, higher is better):
 - It costs no speed: Spark sorts again whenever the view moves or turns, with either order. The A35 numbers in
   `docs/measurements/phase-0.md` were taken with depth.
 - Longer training pays off: 30,000 steps scored 1.1 dB more than 12,000 on the same room.
+
+## What changed on 2027-01-02
+
+The first real place looked soft on the phone although the trained scene was sharp. Three things were losing detail on the
+way, and none of them needed a faster phone.
+
+- **Trimming is followed by more training.** Trimming joins splats that are close, and leaves a blurry copy. Training it for
+  12,000 steps more, with the same pictures and without letting it grow, takes about a minute and a half for each version.
+  It is still better than training with that limit from the start.
+- **The page draws as Brush does.** Brush makes every splat a third of a pixel wider. Spark does too, but also makes small ones
+  fainter to make up for it, and the finest ones are what detail is made of (`preBlurAmount: 0.3, blurAmount: 0`).
+- **All the pixels when nothing moves.** While the view moves, a phone draws as many pixels as it can keep up with. When it
+  stops, which is when people look at things, it draws one picture with all that the screen has, and then it rests.
+
+With less lost on the way, the version for phones goes from 250,000 to 350,000 splats: 4.7 MB. By the speeds measured at
+250,000 and at 500,000, the A35 should draw it at about 36 frames per second while moving. That has not been measured yet,
+and if it falls under 33 the page lowers the pixels by itself.
+
+36 pictures of a yard that training never saw, drawn by the page's engine at the phone's size:
+
+| | Closeness | Fine detail in its place | Medium detail |
+| --- | --- | --- | --- |
+| Moving, as it was | 25.0 dB | 25 % | 48 % |
+| Moving, now | **26.9 dB** | **61 %** | **84 %** |
+| Still, now, with all the pixels | 26.4 dB | 36 % | 57 % |
+
+The last row is not worse: it is judged against the real picture at its full size, which has more detail to miss. These
+figures include [the better map](0013-describe-the-lens-in-full.md).

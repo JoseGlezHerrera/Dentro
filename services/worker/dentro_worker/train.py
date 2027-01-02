@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
@@ -17,6 +18,8 @@ from .settings import CACHE, GPU_DEVICE, GPU_IMAGE, SOLVER_IMAGE, TRAINER
 MAX_RESOLUTION = 1920
 HOLD_OUT_EVERY = 10
 CHECKPOINTS = 5  # times the quality is measured along a run
+POLISH_STEPS = 12_000
+DATASET = ("images", "masks", "sparse")
 REFINED = re.compile(r"Refine iter (\d+), (\d+) splats")
 EVALUATED = re.compile(r"Eval iter (\d+): PSNR ([\d.]+), ssim ([\d.]+)")
 
@@ -38,6 +41,9 @@ class Trainer(Protocol):
     def run(
         self, dataset: Path, out: Path, log: Path, recipe: Recipe, seed: int, evaluate: bool, progress: Progress
     ) -> dict: ...
+
+    def polish(self, dataset: Path, scene: Path, out: Path, log: Path, splats: int, sh_degree: int) -> None:
+        """Train a trimmed scene a little more, without letting it grow. Leaves `scene.ply` in `out`."""
 
 
 class Brush:
@@ -90,6 +96,24 @@ class Brush:
             )  # fmt: skip
         return result | {"peak_vram_mb": vram.peak_mb}
 
+    @staticmethod
+    def polish_command(splats: int, sh_degree: int) -> list[object]:
+        return [
+            "brush-cli", "/data", "--total-train-iters", POLISH_STEPS, "--max-splats", splats, "--growth-stop-iter", 0,
+            "--sh-degree", sh_degree, "--max-resolution", MAX_RESOLUTION, "--seed", 1,
+            "--export-every", POLISH_STEPS, "--export-path", "/out", "--export-name", "scene.ply",
+        ]  # fmt: skip
+
+    def polish(self, dataset: Path, scene: Path, out: Path, log: Path, splats: int, sh_degree: int) -> None:
+        # Brush starts from a file with this name if it finds it among the photos.
+        given = [(dataset / part, f"/data/{part}", "ro") for part in DATASET if (dataset / part).exists()]
+        sandbox.run(
+            GPU_IMAGE, self.polish_command(splats, sh_degree), log, what="Polishing",
+            limits=Limits(seconds=1800, memory="16g"), device=GPU_DEVICE,
+            mounts=[*given, (scene, "/data/init.ply", "ro"), (out, "/out", "rw"), (CACHE, "/cache", "rw")],
+            env={"RUST_LOG": "warn,brush_cli=info"},
+        )  # fmt: skip
+
 
 class Points:
     """No training: paints the points COLMAP found. For tests and machines without a graphics card."""
@@ -107,6 +131,9 @@ class Points:
         )  # fmt: skip
         progress(1.0)
         return {"peak_vram_mb": 0} | ({"psnr": 20.0 + seed} if evaluate else {})
+
+    def polish(self, dataset: Path, scene: Path, out: Path, log: Path, splats: int, sh_degree: int) -> None:
+        shutil.copyfile(scene, out / "scene.ply")
 
 
 TRAINERS: dict[str, type[Trainer]] = {"brush": Brush, "points": Points}

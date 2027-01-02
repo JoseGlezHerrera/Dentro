@@ -6,6 +6,7 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from . import cameras, frames, publish, train
@@ -37,7 +38,7 @@ class Options:
     threads: int = max(1, CORES - 4)
     runs: int = 1
     recipe: Recipe = field(default_factory=Recipe)
-    sizes: tuple[int, ...] = (250_000, 500_000, 1_000_000)
+    sizes: tuple[int, ...] = (80_000, 350_000, 1_000_000)
     formats: tuple[str, ...] = ("spz", "sog")
     floaters: bool = True
     accept_poor: bool = False
@@ -126,9 +127,12 @@ def process(
     if pending("publish", given):
         best = scene.path("train") / scene.facts("train")["best"] / "scene.ply"
         with scene.working("publish", given) as (out, facts):
+            dataset = scene.path("cameras") / "dataset"
             publish.publish(
-                best, scene.path("cameras") / "cameras.json", out, scene.log("publish"), facts, name=name, **given
-            )
+                best, scene.path("cameras") / "cameras.json", out, scene.log("publish"), facts, name=name, **given,
+                polish=partial(train.chosen().polish, dataset), shine=recipe.sh_degree,
+                progress=lambda share: tell("publish", share),
+            )  # fmt: skip
 
 
 def copy_of(original: Path) -> Callable[[Path], None]:

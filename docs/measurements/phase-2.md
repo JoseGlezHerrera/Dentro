@@ -175,6 +175,56 @@ and 32.9 dB, cannot be compared with each other: each one is judged against diff
 The dark stains on the walls and the floor are gone. Where it is worse, it is by 2.2 dB at most. This room had an even light to begin
 with: a yard with a dark shed, which is what this is for, has not been tried yet.
 
+## Sharper places
+
+A recording of 4:33 of a yard with two covered areas, made with the app on the Galaxy A35. 36 of its pictures were kept out of
+training. "Detail" is how much of what the real picture has, fine, medium and coarse, is in the result and in its place.
+
+**The map.** The same training with the map as it was and after [refining it](../adr/0013-describe-the-lens-in-full.md):
+
+| | As it was | Refined |
+| --- | --- | --- |
+| Distance of a typical point from where it should be | 0.70 px | **0.35 px** |
+| Pictures in their place, of 400 | 351, and 25 more out of place | **362** |
+| Closeness | 26.85 dB | **28.04 dB** |
+| Detail | 26, 47 and 72 % | **43, 65 and 83 %** |
+| The new step | | 100 s, on the processor |
+
+Where the lens was already well described there is nothing to gain, and it has to do no harm. Each figure is a training of
+12,000 steps, judged by one of every eight pictures:
+
+| | As it was | With the whole lens, always | **Only if it explains 5 % more** |
+| --- | --- | --- | --- |
+| Living room, by the phone's own app, which straightens its videos | 30.30 and 30.18 dB | 30.56 dB | 30.35 dB |
+| Garden, from a good camera | 27.06 and 27.08 dB | 26.84 and 26.77 dB | 27.06 dB |
+
+**The whole job**, for those 4:33 of video: 24 minutes. Choosing pictures 1.4, placing them 9.4, training 7.0, and the three
+versions for the page 6.0, which used to take less than one.
+
+**What did not help.** Each one against the 28.04 dB and 43, 65 and 83 % of above:
+
+| | Closeness | Detail | Training |
+| --- | --- | --- | --- |
+| 3,000,000 splats instead of 1,500,000 | 28.37 dB | 45, 68 and 84 % | 14 min instead of 9 |
+| The same, once trimmed for the page | no difference | no difference | |
+| Brush's `mip` way of drawing | 28.20 dB | 43, 65 and 83 % | the same |
+| Twice the weight for structure | 28.02 dB | 44, 67 and 84 % | the same |
+| 821 pictures instead of 400, against 28.53 dB on the 28 pictures both can be judged by | 27.48 dB | 39, 62 and 82 % | 38 min, sharing the card |
+| A loss that imitates the eye (`lpips`) | | | stopped: it would have taken hours |
+
+**From the trained scene to the page.** Drawn by Brush, at full size:
+
+| | Closeness | Detail |
+| --- | --- | --- |
+| 250,000 splats, trimmed and trained 8,000 steps more | 27.38 dB | 32, 53 and 76 % |
+| 350,000, the same | 27.50 dB | 35, 56 and 77 % |
+| 350,000, with 15,000 steps | **27.72 dB** | **36, 57 and 79 %** |
+| 350,000, trained with that limit from the start | 27.24 dB | 33, 52 and 74 % |
+| 1,000,000, trimmed and trained 8,000 steps more | **28.01 dB** | **41, 63 and 81 %** |
+| 1,000,000, trained with that limit from the start | 27.97 dB | 40, 62 and 81 % |
+
+What a visitor gets, before and after everything, is in [decision 2](../adr/0002-drawing-on-a-phone.md).
+
 ## Knowing where the phone has been
 
 On the Galaxy A35, with ARCore 1.58.0, in a yard with two covered areas.
@@ -204,5 +254,6 @@ would have said that it was over during the other 40. In the real one it never g
 
 ## Still to be measured on the Galaxy A35
 
+- Its speed with 350,000 splats, and while it draws with all its pixels.
 - How the scene compares with one of the same place from the phone's own camera app.
 - An upload on its own 4G with the screen off, and how warm the phone gets after three minutes of recording.
