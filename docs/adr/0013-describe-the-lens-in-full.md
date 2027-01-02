@@ -12,6 +12,8 @@ each picture was taken from.
   and was up to a pixel off in waves. Training turns that pixel into blur.
 - **Pictures out of place.** 376 of 400 pictures had a position, but two groups of them, 25 in all, were tied to each other and
   not to the rest. Seven of them had ended up 46 km away. Nothing said so: each one saw enough points.
+- **It is not the same every time.** The global mapper gives something a little different on each run, with the same video. In
+  one of them, five pictures of the yard ended up to 27 metres away, and they were tied to the rest. The tour began there.
 
 | | What happened |
 | --- | --- |
@@ -26,7 +28,9 @@ each picture was taken from.
 
 1. **What nothing ties to the rest leaves.** Two pictures are tied if they share 15 points. Two groups are also believed if
    three of every four matches between them fall where the map says, and there are at least eight: a door or a bare wall
-   leaves few points, and both sides of it may be well placed.
+   leaves few points, and both sides of it may be well placed. In a video, the pictures that leap away from the ones taken
+   right before and after them leave too, if they are fewer than 15 in a row. When the phone turns without moving, the points
+   it sees say which way it looks and not where it is.
 2. **The lens is described in full,** with its own middle and up to eight numbers of distortion, moving pictures and points
    along with it. Each step up has to leave 5 % less error than the one before, or it stays as it was. The same if the
    corners of the picture fold or the lens makes no sense.

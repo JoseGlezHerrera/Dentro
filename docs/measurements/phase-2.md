@@ -190,6 +190,17 @@ training. "Detail" is how much of what the real picture has, fine, medium and co
 | Detail | 26, 47 and 72 % | **43, 65 and 83 %** |
 | The new step | | 100 s, on the processor |
 
+**The same video gives a different map each time.** The first time that the published service made this yard, five pictures were up
+to 27 metres away. Another three runs of the mapper, and what is left of each after taking out the leaps and refining it:
+
+| Run | Placed by the mapper | Longest leap, in usual steps | Placed in the end | Longest leap |
+| --- | --- | --- | --- | --- |
+| 1 | 374 | 18 | 362 | 5 |
+| 2 | 374 | 71 | 355 | 5 |
+| 3 | 376 | 353 | 362 | 5 |
+
+A typical point is 0.355 pixels from where it should be in all three.
+
 Where the lens was already well described there is nothing to gain, and it has to do no harm. Each figure is a training of
 12,000 steps, judged by one of every eight pictures:
 

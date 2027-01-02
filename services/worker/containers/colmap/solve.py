@@ -34,6 +34,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--focal-factor", type=float, required=True)
     parser.add_argument("--camera-height", type=float, required=True)
     parser.add_argument("--threads", type=int, required=True)
+    parser.add_argument("--video", action="store_true", help="the images are in the order in which they were taken, at an even pace")
     parser.add_argument("--seed", type=int, default=1)
     return parser.parse_args()
 
@@ -229,7 +230,7 @@ def main() -> int:
     if chosen:
         started = time.monotonic()
         log(f"{chosen}: {candidates[chosen][0].num_reg_images()}/{len(names)} images placed; refining the map")
-        model, better = refine.refine(candidates[chosen][0], database, args.threads, log)
+        model, better = refine.refine(candidates[chosen][0], database, args.threads, log, names if args.video else None)
         report["refined"] = better | {"seconds": round(time.monotonic() - started, 2)}
         registered = {model.image(i).name for i in model.reg_image_ids()}
         report["registered"] = len(registered)

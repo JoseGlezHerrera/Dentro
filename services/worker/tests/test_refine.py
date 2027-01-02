@@ -79,6 +79,25 @@ class RefineTest(unittest.TestCase):
         self.assertEqual(model.num_reg_images(), 14)
         self.assertLess(self.off(model), 0.01)
 
+    def test_in_a_video_nobody_leaps_away_and_back(self):
+        options = pycolmap.SyntheticDatasetOptions()
+        options.num_rigs, options.num_frames_per_rig, options.num_points3D = 1, 60, 100
+        model = pycolmap.synthesize_dataset(options)
+        images = sorted(map(model.image, model.reg_image_ids()), key=lambda image: image.name)
+        names = [image.name for image in images]
+
+        def walk(far: dict[int, float]) -> list[str]:
+            for i, image in enumerate(images):
+                place = np.array([0.1 * i + far.get(i, 0.0), 1.5, 0.3 * np.sin(i / 5)])
+                model.frame(image.frame_id).rig_from_world = pycolmap.Rigid3d(pycolmap.Rotation3d(), -place)
+            return sorted(model.image(i).name for i in refine.leaps(model, names))
+
+        self.assertEqual(walk({}), [])
+        self.assertEqual(walk({20: 0.3}), [], "a long step is only a long step")
+        self.assertEqual(walk({30: 22.0, 31: 6.8, 32: 1.9, 33: 20.0}), names[30:34])
+        self.assertEqual(walk({0: 9.0, 1: 9.0, 59: -40.0}), [names[0], names[1], names[59]])
+        self.assertEqual(walk({i: 30.0 for i in range(40, 60)}), [], "half of the walk is for the matches to judge")
+
     def test_a_lens_that_folds_the_corners_is_not_believed(self):
         camera = pycolmap.Camera.create_from_model_name(1, "OPENCV", 1280.0, 1024, 768)
         self.assertTrue(refine.is_sane(camera, 1280.0))

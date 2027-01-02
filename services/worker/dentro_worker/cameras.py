@@ -58,7 +58,7 @@ def solve(
         SOLVER_IMAGE,
         ["--images=/images", "--out=/out", f"--mapper={mapper}", f"--overlap={OVERLAP}", f"--key-every={KEY_EVERY}",
          f"--max-image-size={MAX_IMAGE_SIDE}", f"--focal-factor={focal}", f"--camera-height={camera_height}",
-         f"--threads={threads}"],
+         f"--threads={threads}", *(["--video"] if video else [])],
         log, what="Placing the cameras", limits=Limits(seconds=2400, memory="16g", cpus=threads),
         mounts=[(frames / "images", "/images", "ro"), (out, "/out", "rw")],
         on_line=lambda line: line.startswith("[solve]") and print("   ", line[8:], flush=True),

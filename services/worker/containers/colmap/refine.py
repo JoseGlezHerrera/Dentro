@@ -20,6 +20,9 @@ LEAST_RIGHT = 8  # two groups that share less are still believed if at least thi
 RIGHT = 0.75  # and this part of all of them fall where they should
 MATCHES = 15  # two pictures with fewer verified matches say nothing
 MOST_SEEN = 30  # of the pictures that see a point, how many are looked at: a few say the same as all of them
+LEAP = 6  # times the usual step between two pictures in a row: nobody who is recording moves that much faster
+STRIDE = 0.4  # the same, next to the size of the walk, for those who hardly move most of the time
+SHORT = 15  # pictures. A stretch this long is not a leap: whether it is well placed is for the matches to say
 LEAST_PAIRS = 60  # matches, without a position yet, with which a lost picture may be placed next to its neighbours
 ROUNDS = 8  # times that lost pictures are looked for. Each one that comes back may bring others
 WORTH = 0.95  # a lens with more numbers has to leave less than this part of the error, or it only fits the noise
@@ -79,11 +82,11 @@ def agreement(model: pycolmap.Reconstruction, group: dict[int, int], database: P
     return found
 
 
-def drop_apart(model: pycolmap.Reconstruction, database: Path) -> int:
-    """Takes out the pictures whose place nothing confirms: those of other groups than the largest. Says how many."""
+def apart(model: pycolmap.Reconstruction, database: Path) -> list[int]:
+    """The pictures whose place nothing confirms: those of other groups than the largest."""
     found = groups(model)
     if len(found) < 2:
-        return 0
+        return []
     said = agreement(model, {i: number for number, group in enumerate(found) for i in group}, database)
     believed, before = {0}, 0
     while len(believed) > before:
@@ -93,10 +96,49 @@ def drop_apart(model: pycolmap.Reconstruction, database: Path) -> int:
             right, out_of = np.sum(ties, axis=0)
             if right >= LEAST_RIGHT and right >= RIGHT * out_of:
                 believed.add(number)
-    alone = [i for number in set(range(len(found))) - believed for i in found[number]]
-    for i in alone:
+    return [i for number in set(range(len(found))) - believed for i in found[number]]
+
+
+def leaps(model: pycolmap.Reconstruction, names: list[str]) -> list[int]:
+    """The pictures of a video that are far from the ones taken right before and after them.
+
+    When the phone turns without moving, the points it sees say which way it looks and not where it is. They tie the picture
+    to the rest all the same, and it may end up at the other end of the street for a second.
+    """
+    turn = {name: number for number, name in enumerate(names)}
+    images = sorted(map(model.image, model.reg_image_ids()), key=lambda image: turn[image.name])
+    if len(images) < SHORT:
+        return []
+    at = np.array([turn[image.name] for image in images])
+    places = np.array([image.projection_center() for image in images])
+
+    def step(one: int, other: int) -> float:
+        return float(np.linalg.norm(places[one] - places[other])) / abs(int(at[one] - at[other]))
+
+    steps = np.array([step(i - 1, i) for i in range(1, len(images))])
+    size = np.median(np.linalg.norm(places - np.median(places, axis=0), axis=1))
+    most = max(LEAP * float(np.median(steps)), STRIDE * float(size))
+    stretches = np.split(np.arange(len(images)), np.flatnonzero(steps > most) + 1)
+    kept = [i for stretch in stretches if len(stretch) >= SHORT for i in stretch]
+    if not kept:
+        return []
+    for stretch in sorted((s for s in stretches if len(s) < SHORT), key=len, reverse=True):
+        before, after = [i for i in kept if i < stretch[0]], [i for i in kept if i > stretch[-1]]
+        beside = [(i, stretch[0]) for i in before[-1:]] + [(i, stretch[-1]) for i in after[:1]]
+        if all(step(one, other) <= most for one, other in beside):
+            kept = sorted([*kept, *stretch])
+    return [images[i].image_id for i in set(range(len(images))) - set(kept)]
+
+
+def drop_misplaced(model: pycolmap.Reconstruction, database: Path, video: list[str] | None) -> int:
+    """Takes out the pictures that are not where they were taken, as far as anybody can tell. Says how many."""
+    wrong = apart(model, database)
+    for i in wrong:
         model.deregister_frame(model.image(i).frame_id)
-    return len(alone)
+    far = leaps(model, video) if video else []
+    for i in far:
+        model.deregister_frame(model.image(i).frame_id)
+    return len(wrong) + len(far)
 
 
 def error(model: pycolmap.Reconstruction) -> float:
@@ -203,9 +245,11 @@ def put_back(model: pycolmap.Reconstruction, before: pycolmap.Reconstruction) ->
     camera.params = old.params
 
 
-def refine(model: pycolmap.Reconstruction, database: Path, threads: int, log: Log) -> tuple[pycolmap.Reconstruction, dict]:
-    """Returns the better map, and what changed."""
-    facts = {"apart": drop_apart(model, database), "error_before_px": round(error(model), 3)}
+def refine(
+    model: pycolmap.Reconstruction, database: Path, threads: int, log: Log, video: list[str] | None = None
+) -> tuple[pycolmap.Reconstruction, dict]:
+    """Returns the better map, and what changed. `video` has the names of all the pictures in a row, if they come from one."""
+    facts = {"apart": drop_misplaced(model, database, video), "error_before_px": round(error(model), 3)}
     with pycolmap.Database.open(database) as matches:
         cache = pycolmap.DatabaseCache.create(matches, pycolmap.DatabaseCacheOptions())
     mapper = pycolmap.IncrementalMapper(cache)
@@ -226,7 +270,8 @@ def refine(model: pycolmap.Reconstruction, database: Path, threads: int, log: Lo
     adjust(better, threads, 30)
     final = pycolmap.Reconstruction(better)
     mapper.end_reconstruction(False)
-    facts["apart_later"] = drop_apart(final, database)
+    facts["apart_later"] = drop_misplaced(final, database, video)
+    drop_misplaced(safe, database, video)  # or going back to it would bring back what has just been found out of place
     if not is_sane(next(iter(final.cameras.values())), focal) or final.num_reg_images() < safe.num_reg_images():
         final, facts["back"] = safe, 0
     facts |= {"lens": next(iter(final.cameras.values())).model.name, "error_px": round(error(final), 3)}
