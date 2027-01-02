@@ -31,5 +31,6 @@ for true, has no setting for the exposure of each picture, and explains the diff
 - On pictures that training never saw it is 1.2 dB closer to the real ones. See
   [the measurements](../measurements/phase-2.md).
 - The scene needs fewer splats, because none are spent on haze, and it trains sooner.
-- Places with very different lights look a little flatter than the video. That is the price of fitting them together.
-- It only corrects how much light there is, and not its colour: the app already locks that for the whole recording.
+- Places with very different lights look flatter than the video: that is the price of fitting them together. Part of the contrast
+  and of the colour is given back at the end, the same for every picture (since 2027-01-02, up to 1.8 and 2 times).
+- The colour of the light is evened out too. The app locks it, but a phone's own camera app changes it from a window to a lamp.

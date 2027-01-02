@@ -15,7 +15,7 @@ solver() {
     --volume="$work:/data:ro" --entrypoint=python "${DENTRO_SOLVER_IMAGE:-localhost/dentro-colmap:4.2.1}" "$@"
 }
 
-geometry() { solver /tests/test_geometry.py && solver /tests/test_light.py && solver /tests/test_solve.py; }
+geometry() { solver /tests/test_geometry.py && solver /tests/test_light.py && solver /tests/test_refine.py && solver /tests/test_solve.py; }
 pipeline() { python3 -B tests/test_pipeline.py; }
 runner() { python3 -B tests/test_runner.py; }
 viewer() { npm run --silent check --prefix "$apps/viewer" && npm run --silent test --prefix "$apps/viewer"; }

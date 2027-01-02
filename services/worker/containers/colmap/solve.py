@@ -12,6 +12,7 @@ import geometry
 import light
 import numpy as np
 import pycolmap
+import refine
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 # Threads that look for points. Each takes 0.6 GB with pictures of 1920 pixels: twenty would take 12 GB of a computer that
@@ -194,7 +195,7 @@ def write_dataset(model, args: argparse.Namespace) -> dict:
     fov_y = 2 * np.degrees(np.arctan2(camera.height / 2, camera.focal_length_y))
     (args.out / "cameras.json").write_text(json.dumps({"fovY": round(float(fov_y), 3), "frames": frames}))
     evened = light.even_out(clean, dataset, args.threads)
-    log(f"between pictures, the light changes by {evened['light_stops']} stops{': evened out' if evened['light_evened'] else ''}")
+    log(f"between pictures, the light changes by {evened['light_stops']} stops and its colour by {evened['light_tint']}{': evened out' if evened['light_evened'] else ''}")
     return {"scale_is_estimated": placed.scale_is_estimated, "fov_y": round(float(fov_y), 2)} | evened
 
 
@@ -226,11 +227,14 @@ def main() -> int:
     report["chosen"] = chosen = pick(candidates)
 
     if chosen:
-        model = candidates[chosen][0]
+        started = time.monotonic()
+        log(f"{chosen}: {candidates[chosen][0].num_reg_images()}/{len(names)} images placed; refining the map")
+        model, better = refine.refine(candidates[chosen][0], database, args.threads, log)
+        report["refined"] = better | {"seconds": round(time.monotonic() - started, 2)}
         registered = {model.image(i).name for i in model.reg_image_ids()}
         report["registered"] = len(registered)
         report["missing"] = [name for name in names if name not in registered]
-        log(f"{chosen}: {len(registered)}/{len(names)} images placed; writing the dataset")
+        log(f"{len(registered)}/{len(names)} images placed; writing the dataset")
         started = time.monotonic()
         report |= write_dataset(model, args)
         report["dataset_seconds"] = round(time.monotonic() - started, 2)

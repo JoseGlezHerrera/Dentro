@@ -42,7 +42,7 @@ flowchart LR
 - **It can tell when somebody records by turning on the spot.** It is the most natural way to record a room, and the one that comes out worst. The pictures give it away, before it costs a quarter of an hour of graphics card. [Measurements](measurements/phase-2.md#turning-on-the-spot)
 - **Tests that walk.** A pretend phone goes round a virtual room, loses its network and its app half way through the upload, and there still has to be a place to walk into at the end. [How it is tested](#checks)
 
-The [ten design decisions](adr) tell which options were turned down, and why.
+The [thirteen design decisions](adr) tell which options were turned down, and why.
 
 ## Try it on one computer
 
